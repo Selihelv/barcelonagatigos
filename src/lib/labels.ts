@@ -39,6 +39,7 @@ export const SHIFT_STATUS_LABEL: Record<Enums["shift_status"], string> = {
 };
 
 export const CHANGE_LABEL: Record<string, string> = {
+  uncovered: "Sustitución cancelada",
   created: "Turno creado",
   edited: "Turno modificado",
   cancelled: "Turno cancelado",
