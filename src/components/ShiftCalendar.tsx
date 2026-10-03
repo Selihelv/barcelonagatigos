@@ -43,6 +43,18 @@ export function ShiftCalendar() {
     },
     onError: (e: Error) => toast.error(e.message),
   });
+  const uncover = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc("uncover_shift", { _shift_id: id });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Sustitución cancelada. El turno vuelve a su voluntario original.");
+      qc.invalidateQueries({ queryKey: ["shifts", colony.id] });
+      qc.invalidateQueries({ queryKey: ["shift_changes", colony.id] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [selected, setSelected] = useState(isoDate());
   const gridStart = startOfWeek(month, { weekStartsOn: 1 });
@@ -112,7 +124,11 @@ export function ShiftCalendar() {
             shift={s}
             showCalendarReplacement
             action={
-              s.volunteer_id === userId && s.date >= today && (s.status === "scheduled" || s.status === "covered") ? (
+              s.date < today || s.volunteer_id !== userId ? undefined : s.status === "covered" && s.replacement_volunteer_id === userId && s.original_volunteer_id ? (
+                <Button variant="outline" size="lg" className="w-full" disabled={uncover.isPending} onClick={() => uncover.mutate(s.id)}>
+                  Cancelar mi sustitución
+                </Button>
+              ) : s.status === "scheduled" || s.status === "covered" ? (
                 <Button variant="report" size="lg" className="w-full" disabled={request.isPending} onClick={() => request.mutate(s.id)}>
                   Pedir sustitución
                 </Button>

@@ -103,15 +103,17 @@ function Today() {
     .sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]);
   const resolved = (incidents.data ?? []).filter((i) => i.status === "resolved");
 
+  const canDo = todayShifts.some((s) => s.volunteer_id === userId && (s.status === "scheduled" || s.status === "covered"));
   const renderTask = (t: (typeof activeTasks)[number], map: typeof doneMap, date: string) => {
     const d = map.get(t.id);
     const done = !!d?.completed;
     return (
       <button
         key={t.id}
+        disabled={!canDo}
         onClick={() => toggle.mutate({ taskId: t.id, done: !done, date })}
         className={cn(
-          "card-soft flex w-full items-center gap-3 px-4 text-left transition-transform active:translate-y-0.5",
+          "card-soft flex w-full items-center gap-3 px-4 text-left transition-transform active:translate-y-0.5 disabled:cursor-default disabled:active:translate-y-0",
           done ? "py-2 opacity-75" : "py-3.5",
         )}
       >
@@ -156,53 +158,50 @@ function Today() {
             </div>
           </div>
         ) : (
-          todayShifts.map((s) => {
-            const allDailyDone = activeTasks.length > 0 && doneCount === activeTasks.length;
-            const visitState = !s.arrived_at
-              ? { label: "Aún no ha llegado", tone: "bg-tomato/15 text-tomato", icon: CircleAlert }
-              : allDailyDone
-                ? { label: "Visita completada", tone: "bg-mint/20 text-mint", icon: Check }
-                : { label: "Está en la colonia", tone: "bg-sky/20 text-sky", icon: Sun };
-            const VisitIcon = visitState.icon;
-            return (
-            <div
-              key={s.id}
-              className={cn(
-                "card-soft shadow-chunky flex items-center gap-4 p-4",
-                s.status === "needs_replacement" && "border-2 border-tomato bg-tomato/10",
-              )}
-            >
-              <div className={cn("grid size-14 shrink-0 place-items-center rounded-2xl", s.status === "needs_replacement" ? "bg-tomato/15" : "bg-mint/20")}>
-                <Sun className={cn("size-7", s.status === "needs_replacement" ? "text-tomato" : "text-mint")} strokeWidth={2.4} />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-muted-foreground">
-                  {s.volunteer_id === userId ? "Tu turno hoy" : "Turno de hoy"}
-                  {s.status === "needs_replacement" && " · busca sustituto"}
-                </p>
-                {s.status !== "needs_replacement" && (
-                  <span className={cn("mt-1 mr-1 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold", visitState.tone)}>
-                    <VisitIcon className="size-3.5" /> {visitState.label}
-                    {s.arrived_at && !allDailyDone && ` · desde las ${new Date(s.arrived_at).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}`}
-                  </span>
-                )}
-                {!s.arrived_at && s.volunteer_id === userId && s.status !== "needs_replacement" ? (
-                  <Button size="sm" variant="mint" className="mt-2" disabled={arrive.isPending} onClick={() => arrive.mutate(s.id)}>
-                    He llegado a la colonia
-                  </Button>
-                ) : null}
-                {s.status === "covered" && s.original_volunteer_id && s.original_volunteer_id !== s.volunteer_id && (
-                  <span className="mt-1 inline-block rounded-full bg-mint/20 px-2.5 py-0.5 text-xs font-bold text-mint">
-                    Sustitución · sustituye a {name(s.original_volunteer_id)}
-                  </span>
-                )}
-                <p className="truncate font-display text-lg leading-tight font-semibold">
-                  {name(s.volunteer_id)}
-                </p>
-              </div>
+          <div className="card-soft shadow-chunky p-4">
+            <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+              <Sun className="size-5 text-mint" strokeWidth={2.4} />
+              Turno de hoy{todayShifts.length > 1 && ` · ${todayShifts.length} voluntarios`}
+            </p>
+            <div className="divide-y divide-foreground/10">
+              {todayShifts.map((s) => {
+                const allDailyDone = activeTasks.length > 0 && doneCount === activeTasks.length;
+                const visitState = !s.arrived_at
+                  ? { label: "Aún no ha llegado", tone: "bg-tomato/15 text-tomato", icon: CircleAlert }
+                  : allDailyDone
+                    ? { label: "Visita completada", tone: "bg-mint/20 text-mint", icon: Check }
+                    : { label: "Está en la colonia", tone: "bg-sky/20 text-sky", icon: Sun };
+                const VisitIcon = visitState.icon;
+                const needs = s.status === "needs_replacement";
+                return (
+                  <div key={s.id} className={cn("py-2.5 first:pt-0 last:pb-0", needs && "-mx-2 rounded-xl border-2 border-tomato bg-tomato/10 px-2 py-2.5")}>
+                    <p className="truncate font-display text-lg leading-tight font-semibold">
+                      {needs ? `${name(s.original_volunteer_id ?? s.volunteer_id)} · busca sustituto` : name(s.volunteer_id)}
+                      {s.volunteer_id === userId && !needs && <span className="ml-2 text-sm text-muted-foreground">(tú)</span>}
+                    </p>
+                    {!needs && (
+                      <span className={cn("mt-1 mr-1 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold", visitState.tone)}>
+                        <VisitIcon className="size-3.5" /> {visitState.label}
+                        {s.arrived_at && !allDailyDone && ` · desde las ${new Date(s.arrived_at).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}`}
+                      </span>
+                    )}
+                    {s.status === "covered" && s.original_volunteer_id && s.original_volunteer_id !== s.volunteer_id && (
+                      <span className="mt-1 inline-block rounded-full bg-mint/20 px-2.5 py-0.5 text-xs font-bold text-mint">
+                        Sustitución · sustituye a {name(s.original_volunteer_id)}
+                      </span>
+                    )}
+                    {!s.arrived_at && s.volunteer_id === userId && !needs && (
+                      <div>
+                        <Button size="sm" variant="mint" className="mt-2" disabled={arrive.isPending} onClick={() => arrive.mutate(s.id)}>
+                          He llegado a la colonia
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
-            );
-          })
+          </div>
         )}
       </section>
 
@@ -215,6 +214,9 @@ function Today() {
       >
         Tareas de hoy
       </SectionTitle>
+      {!canDo && activeTasks.length + monthlyTasks.length > 0 && (
+        <p className="mb-2 text-sm font-semibold text-muted-foreground">Solo la persona de turno hoy puede marcar las tareas.</p>
+      )}
       <div className="space-y-3">
         {activeTasks.length === 0 && <Empty>No hay tareas configuradas.</Empty>}
         {sortedDailyTasks.map((t) => renderTask(t, doneMap, today))}
