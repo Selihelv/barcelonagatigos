@@ -21,7 +21,7 @@ export const Route = createFileRoute("/_authenticated/hoy")({
     ],
   }),
   component: () => (
-    <AppShell>
+    <AppShell greet>
       <Today />
     </AppShell>
   ),
