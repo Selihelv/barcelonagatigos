@@ -425,7 +425,10 @@ function AdminVolunteers() {
     },
     onError: (e: Error) => toast.error(e.message),
   });
-  const roleOf = (id: string) => (roles.data ?? []).find((r) => r.user_id === id && r.role === "admin") ? "admin" : "volunteer";
+  const roleOf = (id: string): "admin" | "coordinator" | "volunteer" => {
+    const rs = (roles.data ?? []).filter((r) => r.user_id === id).map((r) => r.role);
+    return rs.includes("admin") ? "admin" : rs.includes("coordinator") ? "coordinator" : "volunteer";
+  };
   const cols = (id: string) =>
     (memberships.data ?? []).filter((m) => m.user_id === id).map((m) => colonies.data?.find((c) => c.id === m.colony_id)?.name).filter(Boolean);
 
@@ -441,7 +444,7 @@ function AdminVolunteers() {
             <div className="flex items-center justify-between gap-2">
               <p className="font-display text-lg font-semibold">{p.name}</p>
               <span className={cn("rounded-md px-2 py-0.5 text-xs font-bold", roleOf(p.id) === "admin" ? "bg-primary/15 text-primary" : "bg-secondary")}>
-                {roleOf(p.id) === "admin" ? "Admin" : "Voluntario"}
+                {roleOf(p.id) === "admin" ? "Admin" : roleOf(p.id) === "coordinator" ? "Coordinación" : "Voluntario"}
               </span>
             </div>
             <p className="text-sm text-muted-foreground">{p.pending_access ? "Sin acceso a la aplicación" : p.email}{!p.active && " · Inactivo"}</p>
@@ -539,7 +542,7 @@ function ColonyDayPicker({ value, onChange }: { value: ColonyDay[]; onChange: (v
   );
 }
 
-function VolunteerDialog({ profile, role, colonyDays, onClose }: { profile: Profile; role: "admin" | "volunteer"; colonyDays: ColonyDay[]; onClose: () => void }) {
+function VolunteerDialog({ profile, role, colonyDays, onClose }: { profile: Profile; role: "admin" | "coordinator" | "volunteer"; colonyDays: ColonyDay[]; onClose: () => void }) {
   const qc = useQueryClient();
   const saveRole = useServerFn(setUserRole);
   const activate = useServerFn(activateVolunteer);
@@ -611,6 +614,7 @@ function VolunteerDialog({ profile, role, colonyDays, onClose }: { profile: Prof
               <SelectTrigger className={field}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="volunteer">Voluntario</SelectItem>
+                <SelectItem value="coordinator">Coordinador / Gestor</SelectItem>
                 <SelectItem value="admin">Administrador</SelectItem>
               </SelectContent>
             </Select>
@@ -653,7 +657,7 @@ function CreateVolunteerDialog({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<"admin" | "volunteer">("volunteer");
+  const [role, setRole] = useState<"admin" | "coordinator" | "volunteer">("volunteer");
   const [cols, setCols] = useState<ColonyDay[]>([]);
   const [phone, setPhone] = useState("");
   const m = useMutation({
@@ -685,6 +689,7 @@ function CreateVolunteerDialog({ onClose }: { onClose: () => void }) {
               <SelectTrigger className={field}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="volunteer">Voluntario</SelectItem>
+                <SelectItem value="coordinator">Coordinador / Gestor</SelectItem>
                 <SelectItem value="admin">Administrador</SelectItem>
               </SelectContent>
             </Select>

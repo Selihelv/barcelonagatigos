@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Clock, MessageCircle, Phone } from "lucide-react";
 import { AppShell, Empty, useShell } from "@/components/AppShell";
 import { useColonyMembers } from "@/lib/queries";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { WEEKDAYS, initials } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +28,16 @@ const AVATAR = ["bg-mint/20 text-mint", "bg-primary/15 text-primary", "bg-sky/15
 function Team() {
   const { colony } = useShell();
   const members = useColonyMembers(colony.id);
-  const list = (members.data ?? []).filter((p) => p.active && !p.deleted_at);
+  const coords = useQuery({
+    queryKey: ["coordinators"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("list_coordinators");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const coordIds = new Set((coords.data ?? []).map((c) => c.id));
+  const list = (members.data ?? []).filter((p) => p.active && !p.deleted_at && !coordIds.has(p.id));
   return (
     <div className="space-y-3">
       <div className="card-soft shadow-chunky p-4">
@@ -39,6 +50,22 @@ function Team() {
           </a>
         )}
       </div>
+      {(coords.data ?? []).length > 0 && (
+        <div className="card-soft space-y-2 p-4">
+          <p className="font-display text-lg font-semibold">Coordinación y Gestión</p>
+          {(coords.data ?? []).map((c) => (
+            <div key={c.id} className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold">{c.name}</span>
+              {c.phone ? (
+                <span className="flex gap-3 text-sm font-semibold">
+                  <a href={`tel:${c.phone}`} className="flex items-center gap-1 text-primary"><Phone className="size-4" />{c.phone}</a>
+                  <a href={`https://wa.me/${waNumber(c.phone)}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-mint"><MessageCircle className="size-4" />WhatsApp</a>
+                </span>
+              ) : <span className="text-sm text-muted-foreground">Sin teléfono</span>}
+            </div>
+          ))}
+        </div>
+      )}
       {list.length === 0 && !members.isLoading && <Empty>Todavía no hay nadie en esta colonia.</Empty>}
       {list.map((p, i) => (
         <div key={p.id} className={cn("card-soft flex gap-4 p-4", !p.active && "opacity-55")}>

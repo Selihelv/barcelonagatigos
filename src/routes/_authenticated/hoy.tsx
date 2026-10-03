@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Empty, SectionTitle, useShell } from "@/components/AppShell";
 import { IncidentCard, IncidentDetailDialog, ReportIncidentDialog } from "@/components/incidents";
-import { HandoverNotes, SupplyLights } from "@/components/HandoverAndSupplies";
+import { HandoverNotes } from "@/components/HandoverAndSupplies";
+import { InventoryCard } from "@/components/InventoryCard";
 import { Button } from "@/components/ui/button";
 import { useIncidents, useIsHidden, useProfileMap, useShiftsRange, useTasks, type Incident } from "@/lib/queries";
 import { PRIORITY_ORDER, isoDate } from "@/lib/labels";
@@ -267,7 +268,7 @@ function Today() {
         </>
       )}
 
-      <SupplyLights colonyId={colony.id} userId={userId} />
+      <InventoryCard colonyId={colony.id} />
 
       <div className="mt-6">
         <Button variant="report" size="xl" onClick={() => setReportOpen(true)}>
