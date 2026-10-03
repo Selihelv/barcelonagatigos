@@ -22,6 +22,13 @@
       "when": 1791035437302,
       "tag": "0002_weekday_per_colony",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1791037699298,
+      "tag": "0003_monthly_tasks_deleted_users",
+      "breakpoints": true
     }
   ]
 }
