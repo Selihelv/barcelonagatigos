@@ -23,6 +23,7 @@ export type Database = {
           description: string | null
           id: string
           name: string
+          whatsapp_group: string | null
         }
         Insert: {
           active?: boolean
@@ -32,6 +33,7 @@ export type Database = {
           description?: string | null
           id?: string
           name: string
+          whatsapp_group?: string | null
         }
         Update: {
           active?: boolean
@@ -41,6 +43,7 @@ export type Database = {
           description?: string | null
           id?: string
           name?: string
+          whatsapp_group?: string | null
         }
         Relationships: []
       }
@@ -321,6 +324,7 @@ export type Database = {
       }
       shifts: {
         Row: {
+          arrived_at: string | null
           colony_id: string
           created_at: string
           date: string
@@ -333,6 +337,7 @@ export type Database = {
           volunteer_id: string | null
         }
         Insert: {
+          arrived_at?: string | null
           colony_id: string
           created_at?: string
           date: string
@@ -345,6 +350,7 @@ export type Database = {
           volunteer_id?: string | null
         }
         Update: {
+          arrived_at?: string | null
           colony_id?: string
           created_at?: string
           date?: string
@@ -493,6 +499,7 @@ export type Database = {
         Returns: boolean
       }
       is_member: { Args: { _colony_id: string }; Returns: boolean }
+      mark_arrived: { Args: { _shift_id: string }; Returns: undefined }
       request_replacement: { Args: { _shift_id: string }; Returns: undefined }
       set_my_shift_weekday: {
         Args: { _colony_id: string; _weekday: number }
