@@ -50,6 +50,13 @@
       "when": 1791039426303,
       "tag": "0006_notifications_realtime",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1791039981413,
+      "tag": "0007_arrival_whatsapp_admin_colonies",
+      "breakpoints": true
     }
   ]
 }
