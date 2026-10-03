@@ -560,16 +560,19 @@ function CreateVolunteerDialog({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<"admin" | "volunteer">("volunteer");
-  const [cols, setCols] = useState<string[]>([]);
+  const [cols, setCols] = useState<ColonyDay[]>([]);
   const [phone, setPhone] = useState("");
-  const [day, setDay] = useState("none");
   const m = useMutation({
     mutationFn: async () => {
-      const weekday = day === "none" ? null : Number(day);
-      const { id } = await create({ data: { name, email, password, role, colonyIds: cols } });
-      const { error } = await supabase.from("profiles").update({ phone: phone.trim() || null, shift_weekday: weekday }).eq("id", id);
+      const { id } = await create({
+        data: {
+          name, email, password, role,
+          colonies: cols.map((c) => ({ colony_id: c.colony_id, shift_weekday: c.weekday === "none" ? null : Number(c.weekday) })),
+        },
+      });
+      const { error } = await supabase.from("profiles").update({ phone: phone.trim() || null }).eq("id", id);
       if (error) throw error;
-      await scheduleWeekly(id, weekday, cols);
+      await scheduleWeekly(id, cols);
     },
     onSuccess: () => { toast.success("Voluntario creado. Comparte con él/ella su correo y contraseña."); qc.invalidateQueries(); onClose(); },
     onError: useErr(),
@@ -583,7 +586,6 @@ function CreateVolunteerDialog({ onClose }: { onClose: () => void }) {
           <div className="space-y-1.5"><Label>Correo</Label><Input type="email" className={field} value={email} onChange={(e) => setEmail(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>Contraseña inicial (mín. 8)</Label><Input className={field} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>Teléfono</Label><Input type="tel" className={field} value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label>Día de turno (cada semana)</Label><WeekdaySelect value={day} onChange={setDay} /></div>
           <div className="space-y-1.5">
             <Label>Rol</Label>
             <Select value={role} onValueChange={(v) => setRole(v as any)}>
@@ -594,7 +596,7 @@ function CreateVolunteerDialog({ onClose }: { onClose: () => void }) {
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5"><Label>Colonias</Label><ColonyChecks value={cols} onChange={setCols} /></div>
+          <div className="space-y-1.5"><Label>Colonias y día de turno</Label><ColonyDayPicker value={cols} onChange={setCols} /></div>
           <Button size="xl" disabled={m.isPending || !name || !email || password.length < 8} onClick={() => m.mutate()}>Crear</Button>
         </div>
       </DialogContent>
