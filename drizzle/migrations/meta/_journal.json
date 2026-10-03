@@ -15,6 +15,13 @@
       "when": 1791034791290,
       "tag": "0001_fullday_shifts_weekday_colony_details",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791035437302,
+      "tag": "0002_weekday_per_colony",
+      "breakpoints": true
     }
   ]
 }

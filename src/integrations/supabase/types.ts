@@ -370,14 +370,17 @@ export type Database = {
       user_colonies: {
         Row: {
           colony_id: string
+          shift_weekday: number | null
           user_id: string
         }
         Insert: {
           colony_id: string
+          shift_weekday?: number | null
           user_id: string
         }
         Update: {
           colony_id?: string
+          shift_weekday?: number | null
           user_id?: string
         }
         Relationships: [
