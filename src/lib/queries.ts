@@ -148,6 +148,6 @@ export async function signedPhotoUrl(path: string) {
 /** True when a referenced person is not visible to the current user (e.g. a removed account). */
 export function useIsHidden() {
   const q = useProfiles();
-  const ids = new Set((q.data ?? []).filter((p) => !p.removed).map((p) => p.id));
+  const ids = new Set((q.data ?? []).filter((p) => !p.removed && p.active).map((p) => p.id));
   return (id: string | null | undefined) => !!id && !!q.data && !ids.has(id);
 }
