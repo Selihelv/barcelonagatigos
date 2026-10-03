@@ -33,6 +33,7 @@ export function findShift(qc: QueryClient, colonyId: string, id: string): Shift 
     const s = Array.isArray(data) ? data.find((x) => x.id === id) : undefined;
     if (s) return s;
   }
+  return undefined;
 }
 
 export const waMessages = {
