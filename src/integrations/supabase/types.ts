@@ -695,6 +695,14 @@ export type Database = {
       is_manager: { Args: never; Returns: boolean }
       is_member: { Args: { _colony_id: string }; Returns: boolean }
       is_on_shift_today: { Args: { _colony_id: string }; Returns: boolean }
+      list_coordinators: {
+        Args: never
+        Returns: {
+          id: string
+          name: string
+          phone: string
+        }[]
+      }
       mark_arrived: { Args: { _shift_id: string }; Returns: undefined }
       request_replacement: { Args: { _shift_id: string }; Returns: undefined }
       set_my_shift_weekday: {

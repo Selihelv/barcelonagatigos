@@ -28,6 +28,7 @@ export function useMe() {
         user,
         profile: profile as Profile | null,
         isAdmin: (roles ?? []).some((r) => r.role === "admin"),
+        isManager: (roles ?? []).some((r) => r.role === "admin" || r.role === "coordinator"),
       };
     },
   });

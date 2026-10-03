@@ -19,7 +19,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-type ShellCtx = { colony: Colony; profile: Profile; isAdmin: boolean; userId: string };
+type ShellCtx = { colony: Colony; profile: Profile; isAdmin: boolean; isManager: boolean; userId: string };
 const Ctx = createContext<ShellCtx | null>(null);
 export function useShell() {
   const v = useContext(Ctx);
@@ -162,11 +162,11 @@ export function AppShell({
     );
   }
 
-  const { profile, isAdmin, user } = me.data;
+  const { profile, isAdmin, isManager, user } = me.data;
   const today = format(new Date(), "EEEE d MMMM", { locale: es });
 
   return (
-    <Ctx.Provider value={{ colony: current, profile, isAdmin, userId: user.id }}>
+    <Ctx.Provider value={{ colony: current, profile, isAdmin, isManager, userId: user.id }}>
       <div className="mx-auto flex min-h-screen max-w-lg flex-col">
         <header className="shadow-header rounded-b-[2rem] bg-primary px-5 pt-6 pb-8 text-primary-foreground">
           <div className="mb-4 flex items-center justify-between">
@@ -196,7 +196,7 @@ export function AppShell({
                 <DropdownMenuLabel>
                   {profile.name}
                   <span className="block text-xs font-normal text-muted-foreground">
-                    {isAdmin ? "Administrador/a" : "Voluntario/a"}
+                    {isAdmin ? "Administrador/a" : isManager ? "Coordinación" : "Voluntario/a"}
                   </span>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
