@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Cat, Check, CircleAlert, MapPin, Sun } from "lucide-react";
@@ -139,14 +139,16 @@ function Today() {
 
   return (
     <>
-      {(colony.address || colony.cat_count != null || colony.description) && (
+      {true && (
         <section className="card-soft mb-3 space-y-1.5 p-4">
           {colony.address && (
             <p className="flex items-center gap-2 font-semibold"><MapPin className="size-5 shrink-0 text-primary" />{colony.address}</p>
           )}
-          {colony.cat_count != null && (
-            <p className="flex items-center gap-2 font-semibold"><Cat className="size-5 shrink-0 text-primary" />{colony.cat_count} {colony.cat_count === 1 ? "gato" : "gatos"}</p>
-          )}
+          <Link to="/gatos" className="flex items-center gap-2 font-semibold">
+            <Cat className="size-5 shrink-0 text-primary" />
+            {colony.cat_count != null ? `${colony.cat_count} ${colony.cat_count === 1 ? "gato" : "gatos"}` : "Gatos"}
+            <span className="ml-1 rounded-full bg-primary/15 px-2 py-0.5 text-xs font-bold text-primary">Ver fichas ›</span>
+          </Link>
           {colony.description && <p className="text-sm text-muted-foreground">{colony.description}</p>}
         </section>
       )}
