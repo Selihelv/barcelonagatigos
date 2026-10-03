@@ -168,6 +168,7 @@ export type Database = {
           active: boolean
           bio: string | null
           created_at: string
+          deleted_at: string | null
           email: string | null
           id: string
           name: string
@@ -179,6 +180,7 @@ export type Database = {
           active?: boolean
           bio?: string | null
           created_at?: string
+          deleted_at?: string | null
           email?: string | null
           id: string
           name?: string
@@ -190,6 +192,7 @@ export type Database = {
           active?: boolean
           bio?: string | null
           created_at?: string
+          deleted_at?: string | null
           email?: string | null
           id?: string
           name?: string
@@ -335,6 +338,7 @@ export type Database = {
           colony_id: string
           created_at: string
           description: string | null
+          frequency: string
           id: string
           name: string
           sort_order: number
@@ -344,6 +348,7 @@ export type Database = {
           colony_id: string
           created_at?: string
           description?: string | null
+          frequency?: string
           id?: string
           name: string
           sort_order?: number
@@ -353,6 +358,7 @@ export type Database = {
           colony_id?: string
           created_at?: string
           description?: string | null
+          frequency?: string
           id?: string
           name?: string
           sort_order?: number

@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { Link, useNavigate } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
-import { CalendarDays, Check, ChevronDown, Clock, LogOut, Settings, Sun, Users } from "lucide-react";
+import { Check, ChevronDown, Clock, LogOut, Settings, Sun, UserRound, Users } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useColonies, useMe, type Colony, type Profile } from "@/lib/queries";
@@ -75,7 +75,6 @@ function ColonyList({
 
 const TABS = [
   { to: "/hoy", label: "Hoy", icon: Sun },
-  { to: "/calendario", label: "Calendario", icon: CalendarDays },
   { to: "/turnos", label: "Turnos", icon: Clock },
   { to: "/equipo", label: "Equipo", icon: Users },
 ] as const;
@@ -179,6 +178,11 @@ export function AppShell({
                   </span>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link to="/cuenta">
+                    <UserRound /> Mi cuenta
+                  </Link>
+                </DropdownMenuItem>
                 {isAdmin && (
                   <DropdownMenuItem asChild>
                     <Link to="/admin">

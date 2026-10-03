@@ -30,6 +30,7 @@ export const Route = createFileRoute("/_authenticated/hoy")({
 function Today() {
   const { colony, userId, isAdmin } = useShell();
   const today = isoDate();
+  const monthStart = today.slice(0, 8) + "01";
   const qc = useQueryClient();
   const name = useProfileMap();
   const shifts = useShiftsRange(colony.id, today, today);
@@ -46,19 +47,19 @@ function Today() {
         .from("daily_tasks")
         .select("*")
         .eq("colony_id", colony.id)
-        .eq("date", today);
+        .in("date", [today, monthStart]);
       if (error) throw error;
       return data;
     },
   });
 
   const toggle = useMutation({
-    mutationFn: async ({ taskId, done }: { taskId: string; done: boolean }) => {
+    mutationFn: async ({ taskId, done, date }: { taskId: string; done: boolean; date: string }) => {
       const { error } = await supabase.from("daily_tasks").upsert(
         {
           colony_id: colony.id,
           task_id: taskId,
-          date: today,
+          date,
           completed: done,
           completed_by: done ? userId : null,
           completed_at: done ? new Date().toISOString() : null,
@@ -72,14 +73,44 @@ function Today() {
   });
 
   const todayShifts = (shifts.data ?? []).filter((s) => s.status !== "cancelled");
-  const activeTasks = (tasks.data ?? []).filter((t) => t.active);
-  const doneMap = new Map((daily.data ?? []).map((d) => [d.task_id, d]));
+  const activeTasks = (tasks.data ?? []).filter((t) => t.active && t.frequency !== "monthly");
+  const monthlyTasks = (tasks.data ?? []).filter((t) => t.active && t.frequency === "monthly");
+  const doneMap = new Map((daily.data ?? []).filter((d) => d.date === today).map((d) => [d.task_id, d]));
+  const monthMap = new Map((daily.data ?? []).filter((d) => d.date === monthStart).map((d) => [d.task_id, d]));
+  const monthDone = monthlyTasks.filter((t) => monthMap.get(t.id)?.completed).length;
   const doneCount = activeTasks.filter((t) => doneMap.get(t.id)?.completed).length;
 
   const open = (incidents.data ?? [])
     .filter((i) => i.status !== "resolved")
     .sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]);
   const resolved = (incidents.data ?? []).filter((i) => i.status === "resolved");
+
+  const renderTask = (t: (typeof activeTasks)[number], map: typeof doneMap, date: string) => {
+    const d = map.get(t.id);
+    const done = !!d?.completed;
+    return (
+      <button
+        key={t.id}
+        onClick={() => toggle.mutate({ taskId: t.id, done: !done, date })}
+        className="card-soft flex w-full items-center gap-3 px-4 py-3.5 text-left transition-transform active:translate-y-0.5"
+      >
+        <span
+          className={cn(
+            "grid size-7 shrink-0 place-items-center rounded-full transition-colors",
+            done ? "bg-mint text-mint-foreground" : "border-2 border-foreground/15",
+          )}
+        >
+          {done && <Check className="size-4" strokeWidth={3.5} />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className={cn("block font-semibold", done && "text-foreground/40 line-through")}>{t.name}</span>
+          {done && d?.completed_by && (
+            <span className="block text-xs text-muted-foreground">Hecho por {name(d.completed_by)}</span>
+          )}
+        </span>
+      </button>
+    );
+  };
 
   return (
     <>
@@ -136,35 +167,23 @@ function Today() {
       </SectionTitle>
       <div className="space-y-3">
         {activeTasks.length === 0 && <Empty>No hay tareas configuradas.</Empty>}
-        {activeTasks.map((t) => {
-          const d = doneMap.get(t.id);
-          const done = !!d?.completed;
-          return (
-            <button
-              key={t.id}
-              onClick={() => toggle.mutate({ taskId: t.id, done: !done })}
-              className="card-soft flex w-full items-center gap-3 px-4 py-3.5 text-left transition-transform active:translate-y-0.5"
-            >
-              <span
-                className={cn(
-                  "grid size-7 shrink-0 place-items-center rounded-full transition-colors",
-                  done ? "bg-mint text-mint-foreground" : "border-2 border-foreground/15",
-                )}
-              >
-                {done && <Check className="size-4" strokeWidth={3.5} />}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className={cn("block font-semibold", done && "text-foreground/40 line-through")}>
-                  {t.name}
-                </span>
-                {done && d?.completed_by && (
-                  <span className="block text-xs text-muted-foreground">Hecho por {name(d.completed_by)}</span>
-                )}
-              </span>
-            </button>
-          );
-        })}
+        {activeTasks.map((t) => renderTask(t, doneMap, today))}
       </div>
+
+      {monthlyTasks.length > 0 && (
+        <>
+          <SectionTitle
+            right={
+              <span className="rounded-full bg-sky/15 px-3 py-1 font-display text-sm font-semibold text-sky">
+                {monthDone}/{monthlyTasks.length}
+              </span>
+            }
+          >
+            Tareas del mes
+          </SectionTitle>
+          <div className="space-y-3">{monthlyTasks.map((t) => renderTask(t, monthMap, monthStart))}</div>
+        </>
+      )}
 
       <div className="mt-6">
         <Button variant="report" size="xl" onClick={() => setReportOpen(true)}>
