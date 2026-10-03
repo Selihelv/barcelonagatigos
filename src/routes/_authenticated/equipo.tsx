@@ -26,7 +26,7 @@ const AVATAR = ["bg-mint/20 text-mint", "bg-primary/15 text-primary", "bg-sky/15
 function Team() {
   const { colony } = useShell();
   const members = useColonyMembers(colony.id);
-  const list = members.data ?? [];
+  const list = (members.data ?? []).filter((p) => p.active && !p.deleted_at);
   return (
     <div className="space-y-3">
       <div className="card-soft shadow-chunky p-4">

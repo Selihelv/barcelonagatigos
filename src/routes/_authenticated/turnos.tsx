@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Empty, SectionTitle, useShell } from "@/components/AppShell";
 import { ShiftCard } from "@/components/shifts";
+import { ShiftCalendar } from "@/components/ShiftCalendar";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -25,9 +26,9 @@ export const Route = createFileRoute("/_authenticated/turnos")({
   head: () => ({
     meta: [
       { title: "Turnos — Colonias" },
-      { name: "description", content: "Tus próximos turnos y los turnos que necesitan sustituto." },
+      { name: "description", content: "Calendario de turnos, solicitudes de cambio y tus próximos turnos." },
       { property: "og:title", content: "Turnos — Colonias" },
-      { property: "og:description", content: "Tus próximos turnos y los turnos que necesitan sustituto." },
+      { property: "og:description", content: "Calendario de turnos, solicitudes de cambio y tus próximos turnos." },
     ],
   }),
   component: () => (
@@ -81,6 +82,8 @@ function Shifts() {
 
   return (
     <>
+      <ShiftCalendar />
+
       <SectionTitle
         right={changeRequests.length > 0 ? <span className="rounded-full bg-tomato px-3 py-1 font-display text-sm font-semibold text-primary-foreground">{changeRequests.length}</span> : undefined}
       >
