@@ -34,7 +34,7 @@ import {
   type Shift,
   type Task,
 } from "@/lib/queries";
-import { createVolunteer, listRoles, setUserRole } from "@/lib/admin.functions";
+import { createVolunteer, deleteUser, listRoles, setUserRole } from "@/lib/admin.functions";
 import { CATEGORY_LABEL, CHANGE_LABEL, PRIORITY_LABEL, STATUS_LABEL, WEEKDAYS, isoDate } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
@@ -308,14 +308,14 @@ function AdminTasks() {
   return (
     <>
       <div className="mt-4 flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">Tareas diarias de <b>{colony.name}</b></p>
+        <p className="text-sm text-muted-foreground">Tareas de <b>{colony.name}</b></p>
         <Button onClick={() => setEdit({ sort_order: (tasks.data?.length ?? 0) + 1 })}><Plus /> Nueva tarea</Button>
       </div>
       <div className="mt-4 space-y-3">
         {(tasks.data ?? []).map((t) => (
           <div key={t.id} className={cn("card-soft flex items-center gap-3 p-4", !t.active && "opacity-60")}>
             <div className="min-w-0 flex-1">
-              <p className="font-semibold">{t.name}</p>
+              <p className="font-semibold">{t.name} <span className={cn("ml-1 rounded-md px-2 py-0.5 text-xs font-bold", t.frequency === "monthly" ? "bg-sky/15 text-sky" : "bg-secondary")}>{t.frequency === "monthly" ? "Mensual" : "Diaria"}</span></p>
               {t.description && <p className="text-sm text-muted-foreground">{t.description}</p>}
             </div>
             <Switch checked={t.active} onCheckedChange={() => toggle.mutate(t)} aria-label="Activa" />
@@ -334,9 +334,10 @@ function TaskDialog({ task, onClose }: { task: Partial<Task>; onClose: () => voi
   const [name, setName] = useState(task.name ?? "");
   const [description, setDescription] = useState(task.description ?? "");
   const [order, setOrder] = useState(task.sort_order ?? 0);
+  const [frequency, setFrequency] = useState(task.frequency ?? "daily");
   const save = useMutation({
     mutationFn: async () => {
-      const row = { name: name.trim(), description: description.trim() || null, sort_order: order };
+      const row = { name: name.trim(), description: description.trim() || null, sort_order: order, frequency };
       const { error } = task.id
         ? await supabase.from("tasks").update(row).eq("id", task.id)
         : await supabase.from("tasks").insert({ ...row, colony_id: colony.id });
@@ -352,6 +353,16 @@ function TaskDialog({ task, onClose }: { task: Partial<Task>; onClose: () => voi
         <div className="space-y-3">
           <div className="space-y-1.5"><Label>Nombre</Label><Input className={field} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>Descripción</Label><Textarea className="bg-card" maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} /></div>
+          <div className="space-y-1.5">
+            <Label>Frecuencia</Label>
+            <Select value={frequency} onValueChange={setFrequency}>
+              <SelectTrigger className={field}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="daily">Diaria (cada día)</SelectItem>
+                <SelectItem value="monthly">Mensual (una vez al mes)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
           <div className="space-y-1.5"><Label>Orden</Label><Input type="number" className={field} value={order} onChange={(e) => setOrder(Number(e.target.value) || 0)} /></div>
           <Button size="xl" disabled={!name.trim() || save.isPending} onClick={() => save.mutate()}>Guardar</Button>
         </div>
@@ -390,7 +401,7 @@ function AdminVolunteers() {
         <Button onClick={() => setCreating(true)}><Plus /> Nuevo voluntario</Button>
       </div>
       <div className="mt-4 space-y-3">
-        {(profiles.data ?? []).map((p) => (
+        {(profiles.data ?? []).filter((p) => !p.deleted_at).map((p) => (
           <button key={p.id} onClick={() => setEdit(p)} className={cn("card-soft block w-full p-4 text-left", !p.active && "opacity-60")}>
             <div className="flex items-center justify-between gap-2">
               <p className="font-display text-lg font-semibold">{p.name}</p>
@@ -491,6 +502,14 @@ function VolunteerDialog({ profile, role, colonyDays, onClose }: { profile: Prof
   const [active, setActive] = useState(profile.active);
   const [r, setR] = useState(role);
   const [cols, setCols] = useState<ColonyDay[]>(colonyDays);
+  const { userId: meId } = useShell();
+  const removeFn = useServerFn(deleteUser);
+  const [confirmDel, setConfirmDel] = useState(false);
+  const del = useMutation({
+    mutationFn: () => removeFn({ data: { userId: profile.id } }),
+    onSuccess: () => { toast.success("Usuario eliminado"); qc.invalidateQueries(); onClose(); },
+    onError: useErr(),
+  });
   const save = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.from("profiles").update({
@@ -547,6 +566,19 @@ function VolunteerDialog({ profile, role, colonyDays, onClose }: { profile: Prof
             Cuenta activa <Switch checked={active} onCheckedChange={setActive} />
           </label>
           <Button size="xl" disabled={save.isPending} onClick={() => save.mutate()}>Guardar</Button>
+          {profile.id !== meId && (
+            confirmDel ? (
+              <div className="space-y-2 rounded-xl bg-tomato/10 p-3">
+                <p className="text-sm font-semibold">¿Eliminar a {profile.name}? Ya no podrá entrar y se quitarán sus turnos futuros. Su nombre seguirá en el historial.</p>
+                <div className="flex gap-2">
+                  <Button variant="outline" className="flex-1" onClick={() => setConfirmDel(false)}>Cancelar</Button>
+                  <Button variant="destructive" className="flex-1" disabled={del.isPending} onClick={() => del.mutate()}>Eliminar</Button>
+                </div>
+              </div>
+            ) : (
+              <Button variant="ghost" className="w-full text-tomato" onClick={() => setConfirmDel(true)}>Eliminar usuario</Button>
+            )
+          )}
         </div>
       </DialogContent>
     </Dialog>
