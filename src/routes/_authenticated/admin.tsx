@@ -234,7 +234,8 @@ function ShiftDialog({ shift, onClose }: { shift: Partial<Shift>; onClose: () =>
   });
   const setStatus = useMutation({
     mutationFn: async (status: Shift["status"]) => {
-      const { error } = await supabase.from("shifts").update({ status }).eq("id", shift.id!);
+      if (!shift.id) throw new Error("No se encontró el turno");
+      const { error } = await supabase.from("shifts").update({ status }).eq("id", shift.id);
       if (error) throw error;
     },
     onSuccess: done,
@@ -242,7 +243,8 @@ function ShiftDialog({ shift, onClose }: { shift: Partial<Shift>; onClose: () =>
   });
   const del = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("shifts").delete().eq("id", shift.id!);
+      if (!shift.id) throw new Error("No se encontró el turno");
+      const { error } = await supabase.from("shifts").delete().eq("id", shift.id);
       if (error) throw error;
     },
     onSuccess: done,
@@ -294,6 +296,8 @@ function ShiftDialog({ shift, onClose }: { shift: Partial<Shift>; onClose: () =>
 function AdminTasks() {
   const { colony } = useShell();
   const tasks = useTasks(colony.id);
+  const dailyTasks = (tasks.data ?? []).filter((task) => task.frequency !== "monthly");
+  const monthlyTasks = (tasks.data ?? []).filter((task) => task.frequency === "monthly");
   const qc = useQueryClient();
   const onError = useErr();
   const [edit, setEdit] = useState<Partial<Task> | null>(null);
@@ -311,11 +315,27 @@ function AdminTasks() {
         <p className="text-sm text-muted-foreground">Tareas de <b>{colony.name}</b></p>
         <Button onClick={() => setEdit({ sort_order: (tasks.data?.length ?? 0) + 1 })}><Plus /> Nueva tarea</Button>
       </div>
-      <div className="mt-4 space-y-3">
-        {(tasks.data ?? []).map((t) => (
+      <SectionTitle>Tareas diarias</SectionTitle>
+      <div className="space-y-3">
+        {dailyTasks.length === 0 && <Empty>No hay tareas diarias.</Empty>}
+        {dailyTasks.map((t) => (
           <div key={t.id} className={cn("card-soft flex items-center gap-3 p-4", !t.active && "opacity-60")}>
             <div className="min-w-0 flex-1">
-              <p className="font-semibold">{t.name} <span className={cn("ml-1 rounded-md px-2 py-0.5 text-xs font-bold", t.frequency === "monthly" ? "bg-sky/15 text-sky" : "bg-secondary")}>{t.frequency === "monthly" ? "Mensual" : "Diaria"}</span></p>
+              <p className="font-semibold">{t.name}</p>
+              {t.description && <p className="text-sm text-muted-foreground">{t.description}</p>}
+            </div>
+            <Switch checked={t.active} onCheckedChange={() => toggle.mutate(t)} aria-label="Activa" />
+            <Button variant="ghost" size="icon" onClick={() => setEdit(t)} aria-label="Editar"><Pencil /></Button>
+          </div>
+        ))}
+      </div>
+      <SectionTitle>Tareas mensuales</SectionTitle>
+      <div className="space-y-3">
+        {monthlyTasks.length === 0 && <Empty>No hay tareas mensuales.</Empty>}
+        {monthlyTasks.map((t) => (
+          <div key={t.id} className={cn("card-soft flex items-center gap-3 p-4", !t.active && "opacity-60")}>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">{t.name}</p>
               {t.description && <p className="text-sm text-muted-foreground">{t.description}</p>}
             </div>
             <Switch checked={t.active} onCheckedChange={() => toggle.mutate(t)} aria-label="Activa" />
