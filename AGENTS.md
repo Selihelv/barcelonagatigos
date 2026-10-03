@@ -8,3 +8,11 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Architecture rules
+- Colony scoping is enforced by RLS via `public.is_member(colony_id)`; every colony-owned table carries `colony_id` so data never mixes.
+- Roles live in `user_roles` (checked with `has_role`); the first signed-up user becomes admin automatically.
+- Shift substitutions go through the `request_replacement` / `cover_shift` RPCs so original volunteer and history are preserved in `shift_changes`.
+- Admin-only auth operations (create user, change role) run in `src/lib/admin.functions.ts` server functions after an admin check.
+- Selected colony is stored per device in localStorage (`src/lib/colony-store.ts`); pages read it through `useShell()` from `AppShell`.
+- Incident photos live in the private `incident-photos` bucket under `<colony_id>/...` and are shown via signed URLs.
