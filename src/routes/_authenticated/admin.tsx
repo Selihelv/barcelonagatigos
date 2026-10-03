@@ -234,7 +234,8 @@ function ShiftDialog({ shift, onClose }: { shift: Partial<Shift>; onClose: () =>
   });
   const setStatus = useMutation({
     mutationFn: async (status: Shift["status"]) => {
-      const { error } = await supabase.from("shifts").update({ status }).eq("id", shift.id!);
+      if (!shift.id) throw new Error("No se encontró el turno");
+      const { error } = await supabase.from("shifts").update({ status }).eq("id", shift.id);
       if (error) throw error;
     },
     onSuccess: done,
@@ -242,7 +243,8 @@ function ShiftDialog({ shift, onClose }: { shift: Partial<Shift>; onClose: () =>
   });
   const del = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("shifts").delete().eq("id", shift.id!);
+      if (!shift.id) throw new Error("No se encontró el turno");
+      const { error } = await supabase.from("shifts").delete().eq("id", shift.id);
       if (error) throw error;
     },
     onSuccess: done,
