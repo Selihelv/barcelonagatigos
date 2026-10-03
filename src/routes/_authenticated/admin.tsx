@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Empty, SectionTitle, useShell } from "@/components/AppShell";
 import { IncidentCard, IncidentDetailDialog } from "@/components/incidents";
 import { ShiftCard } from "@/components/shifts";
+import { AdminHistory } from "@/components/AdminHistory";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -77,7 +78,7 @@ function Admin() {
       </Link>
       <Tabs defaultValue="incidencias">
         <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 rounded-2xl bg-secondary p-1">
-          {["incidencias", "turnos", "tareas", "voluntarios", "colonias"].map((t) => (
+          {["incidencias", "turnos", "tareas", "historial", "voluntarios", "colonias"].map((t) => (
             <TabsTrigger key={t} value={t} className="rounded-xl font-display capitalize data-[state=active]:bg-card">
               {t}
             </TabsTrigger>
@@ -86,6 +87,7 @@ function Admin() {
         <TabsContent value="incidencias"><AdminIncidents /></TabsContent>
         <TabsContent value="turnos"><AdminShifts /></TabsContent>
         <TabsContent value="tareas"><AdminTasks /></TabsContent>
+        <TabsContent value="historial"><AdminHistory /></TabsContent>
         <TabsContent value="voluntarios"><AdminVolunteers /></TabsContent>
         <TabsContent value="colonias"><AdminColonies /></TabsContent>
       </Tabs>
