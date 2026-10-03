@@ -163,6 +163,61 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          body: string | null
+          colony_id: string | null
+          created_at: string
+          id: string
+          read_at: string | null
+          shift_id: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          colony_id?: string | null
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          shift_id?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          colony_id?: string | null
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          shift_id?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_colony_id_fkey"
+            columns: ["colony_id"]
+            isOneToOne: false
+            referencedRelation: "colonies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "shifts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           active: boolean
