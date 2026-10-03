@@ -416,23 +416,26 @@ function AdminVolunteers() {
   );
 }
 
-/** Replace future scheduled shifts of a volunteer with a weekly full-day shift (next 26 weeks). */
-async function scheduleWeekly(userId: string, weekday: number | null, colonyIds: string[]) {
+type ColonyDay = { colony_id: string; weekday: string };
+
+/** Replace future scheduled shifts of a volunteer with weekly full-day shifts per colony (next 26 weeks). */
+async function scheduleWeekly(userId: string, assignments: ColonyDay[]) {
   const today = isoDate();
-  const { error: de } = await supabase.from("shifts").delete()
-    .eq("volunteer_id", userId).eq("status", "scheduled").gte("date", today);
-  if (de) throw de;
-  if (weekday == null || !colonyIds.length) return;
-  const start = new Date();
-  const offset = (weekday - ((start.getDay() + 6) % 7) + 7) % 7;
-  const first = addDays(start, offset);
-  const rows = colonyIds.flatMap((colony_id) =>
-    Array.from({ length: 26 }, (_, i) => ({
-      colony_id, date: isoDate(addDays(first, i * 7)), volunteer_id: userId, original_volunteer_id: userId,
-    })),
-  );
-  const { error } = await supabase.from("shifts").insert(rows);
-  if (error) throw error;
+  for (const a of assignments) {
+    const { error: de } = await supabase.from("shifts").delete()
+      .eq("volunteer_id", userId).eq("colony_id", a.colony_id).eq("status", "scheduled").gte("date", today);
+    if (de) throw de;
+    if (a.weekday === "none") continue;
+    const weekday = Number(a.weekday);
+    const start = new Date();
+    const offset = (weekday - ((start.getDay() + 6) % 7) + 7) % 7;
+    const first = addDays(start, offset);
+    const rows = Array.from({ length: 26 }, (_, i) => ({
+      colony_id: a.colony_id, date: isoDate(addDays(first, i * 7)), volunteer_id: userId, original_volunteer_id: userId,
+    }));
+    const { error } = await supabase.from("shifts").insert(rows);
+    if (error) throw error;
+  }
 }
 
 function WeekdaySelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
@@ -447,19 +450,32 @@ function WeekdaySelect({ value, onChange }: { value: string; onChange: (v: strin
   );
 }
 
-function ColonyChecks({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+function ColonyDayPicker({ value, onChange }: { value: ColonyDay[]; onChange: (v: ColonyDay[]) => void }) {
   const colonies = useColonies();
   return (
     <div className="space-y-2">
-      {(colonies.data ?? []).map((c) => (
-        <label key={c.id} className="flex items-center gap-3 rounded-xl bg-card p-3 font-semibold">
-          <Checkbox
-            checked={value.includes(c.id)}
-            onCheckedChange={(v) => onChange(v ? [...value, c.id] : value.filter((x) => x !== c.id))}
-          />
-          {c.name}
-        </label>
-      ))}
+      {(colonies.data ?? []).map((c) => {
+        const cur = value.find((v) => v.colony_id === c.id);
+        return (
+          <div key={c.id} className="rounded-xl bg-card p-3">
+            <label className="flex items-center gap-3 font-semibold">
+              <Checkbox
+                checked={!!cur}
+                onCheckedChange={(v) =>
+                  onChange(v ? [...value, { colony_id: c.id, weekday: "none" }] : value.filter((x) => x.colony_id !== c.id))
+                }
+              />
+              {c.name}
+            </label>
+            {cur && (
+              <div className="mt-2 space-y-1 pl-7">
+                <Label className="text-xs text-muted-foreground">Día de turno en esta colonia</Label>
+                <WeekdaySelect value={cur.weekday} onChange={(w) => onChange(value.map((x) => (x.colony_id === c.id ? { ...x, weekday: w } : x)))} />
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
