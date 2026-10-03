@@ -647,7 +647,7 @@ export type Database = {
       uncover_shift: { Args: { _shift_id: string }; Returns: undefined }
     }
     Enums: {
-      app_role: "admin" | "volunteer"
+      app_role: "admin" | "volunteer" | "coordinator"
       incident_category:
         | "sick_injured"
         | "food_water"
@@ -785,7 +785,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "volunteer"],
+      app_role: ["admin", "volunteer", "coordinator"],
       incident_category: [
         "sick_injured",
         "food_water",

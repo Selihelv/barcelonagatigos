@@ -113,6 +113,13 @@
       "when": 1791046072599,
       "tag": "0015_colony_cats",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1791047470989,
+      "tag": "0016_coordinator_role_enum",
+      "breakpoints": true
     }
   ]
 }
