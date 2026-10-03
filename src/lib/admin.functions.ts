@@ -15,7 +15,7 @@ const createSchema = z.object({
   password: z.string().max(72),
   name: z.string().trim().min(1).max(100),
   phone: z.string().trim().max(40).optional(),
-  role: z.enum(["admin", "volunteer"]),
+  role: z.enum(["admin", "coordinator", "volunteer"]),
   colonies: z
     .array(
       z.object({
@@ -39,6 +39,7 @@ export const createVolunteer = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (data.role === "coordinator") data.colonies = data.colonies.map((c) => ({ ...c, shift_weekday: null }));
     if (!data.email) {
       const id = crypto.randomUUID();
       const { error: profileError } = await supabaseAdmin.from("profiles").insert({
@@ -48,7 +49,7 @@ export const createVolunteer = createServerFn({ method: "POST" })
         pending_access: true,
       });
       if (profileError) throw new Error(profileError.message);
-      const { error: roleError } = await supabaseAdmin.from("user_roles").insert({ user_id: id, role: "volunteer" });
+      const { error: roleError } = await supabaseAdmin.from("user_roles").insert({ user_id: id, role: data.role });
       if (roleError) throw new Error(roleError.message);
       if (data.colonies.length) {
         const { error: colonyError } = await supabaseAdmin.from("user_colonies").insert(
@@ -68,9 +69,9 @@ export const createVolunteer = createServerFn({ method: "POST" })
     const id = created.user.id;
     const { error: profileError } = await supabaseAdmin.from("profiles").update({ phone: data.phone || null }).eq("id", id);
     if (profileError) throw new Error(profileError.message);
-    if (data.role === "admin") {
+    if (data.role !== "volunteer") {
       await supabaseAdmin.from("user_roles").delete().eq("user_id", id);
-      await supabaseAdmin.from("user_roles").insert({ user_id: id, role: "admin" });
+      await supabaseAdmin.from("user_roles").insert({ user_id: id, role: data.role });
     }
     if (data.colonies.length) {
       await supabaseAdmin.from("user_colonies").insert(
@@ -104,7 +105,9 @@ export const activateVolunteer = createServerFn({ method: "POST" })
     ]);
     if (membershipsError) throw new Error(membershipsError.message);
     if (rolesError) throw new Error(rolesError.message);
-    const role = roles?.some((r) => r.role === "admin") ? "admin" : "volunteer";
+    const role = roles?.some((r) => r.role === "admin")
+      ? "admin"
+      : roles?.some((r) => r.role === "coordinator") ? "coordinator" : "volunteer";
     const { data: created, error: createError } = await supabaseAdmin.auth.admin.createUser({
       email: data.email,
       password: data.password,
@@ -148,7 +151,7 @@ export const activateVolunteer = createServerFn({ method: "POST" })
 
 const roleSchema = z.object({
   userId: z.string().uuid(),
-  role: z.enum(["admin", "volunteer"]),
+  role: z.enum(["admin", "coordinator", "volunteer"]),
 });
 
 export const setUserRole = createServerFn({ method: "POST" })
@@ -174,7 +177,7 @@ export const listRoles = createServerFn({ method: "GET" })
     await assertAdmin(context);
     const { data, error } = await context.supabase.from("user_roles").select("user_id, role");
     if (error) throw new Error(error.message);
-    return data as { user_id: string; role: "admin" | "volunteer" }[];
+    return data as { user_id: string; role: "admin" | "coordinator" | "volunteer" }[];
   });
 
 export const deleteUser = createServerFn({ method: "POST" })
