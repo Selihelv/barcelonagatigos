@@ -233,6 +233,7 @@ export type Database = {
           email: string | null
           id: string
           name: string
+          pending_access: boolean
           phone: string | null
           shift_weekday: number | null
           usual_shift: string | null
@@ -245,6 +246,7 @@ export type Database = {
           email?: string | null
           id: string
           name?: string
+          pending_access?: boolean
           phone?: string | null
           shift_weekday?: number | null
           usual_shift?: string | null
@@ -257,6 +259,7 @@ export type Database = {
           email?: string | null
           id?: string
           name?: string
+          pending_access?: boolean
           phone?: string | null
           shift_weekday?: number | null
           usual_shift?: string | null

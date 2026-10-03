@@ -64,6 +64,13 @@
       "when": 1791041260208,
       "tag": "0008_colony_welcome_message",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1791041274137,
+      "tag": "0009_pending_volunteer_access",
+      "breakpoints": true
     }
   ]
 }
