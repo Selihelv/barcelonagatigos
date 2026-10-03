@@ -185,7 +185,7 @@ function AdminShiftTools({ shift }: { shift: Shift }) {
     onError: (e: Error) => toast.error(e.message),
   });
   const reassign = () => {
-    if (!vol) return toast.error("Elige un voluntario");
+    if (!vol) { toast.error("Elige un voluntario"); return; }
     if (shift.status === "needs_replacement") {
       run.mutate({ status: "covered", volunteer_id: vol, replacement_volunteer_id: vol, original_volunteer_id: shift.original_volunteer_id ?? shift.volunteer_id });
     } else {
