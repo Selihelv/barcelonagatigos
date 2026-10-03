@@ -407,7 +407,9 @@ function AdminVolunteers() {
         <VolunteerDialog
           profile={edit}
           role={roleOf(edit.id)}
-          colonyIds={(memberships.data ?? []).filter((m) => m.user_id === edit.id).map((m) => m.colony_id)}
+          colonyDays={(memberships.data ?? [])
+            .filter((m) => m.user_id === edit.id)
+            .map((m) => ({ colony_id: m.colony_id, weekday: m.shift_weekday == null ? "none" : String(m.shift_weekday) }))}
           onClose={() => setEdit(null)}
         />
       )}
@@ -480,34 +482,42 @@ function ColonyDayPicker({ value, onChange }: { value: ColonyDay[]; onChange: (v
   );
 }
 
-function VolunteerDialog({ profile, role, colonyIds, onClose }: { profile: Profile; role: "admin" | "volunteer"; colonyIds: string[]; onClose: () => void }) {
+function VolunteerDialog({ profile, role, colonyDays, onClose }: { profile: Profile; role: "admin" | "volunteer"; colonyDays: ColonyDay[]; onClose: () => void }) {
   const qc = useQueryClient();
   const saveRole = useServerFn(setUserRole);
   const [name, setName] = useState(profile.name);
   const [phone, setPhone] = useState(profile.phone ?? "");
   const [bio, setBio] = useState(profile.bio ?? "");
-  const [day, setDay] = useState(profile.shift_weekday == null ? "none" : String(profile.shift_weekday));
   const [active, setActive] = useState(profile.active);
   const [r, setR] = useState(role);
-  const [cols, setCols] = useState(colonyIds);
+  const [cols, setCols] = useState<ColonyDay[]>(colonyDays);
   const save = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.from("profiles").update({
-        name: name.trim(), phone: phone.trim() || null, bio: bio.trim() || null, shift_weekday: day === "none" ? null : Number(day), active,
+        name: name.trim(), phone: phone.trim() || null, bio: bio.trim() || null, active,
       }).eq("id", profile.id);
       if (error) throw error;
-      const add = cols.filter((c) => !colonyIds.includes(c));
-      const remove = colonyIds.filter((c) => !cols.includes(c));
+      const before = new Map(colonyDays.map((c) => [c.colony_id, c.weekday]));
+      const after = new Set(cols.map((c) => c.colony_id));
+      const add = cols.filter((c) => !before.has(c.colony_id));
+      const remove = colonyDays.filter((c) => !after.has(c.colony_id));
+      const changed = cols.filter((c) => before.has(c.colony_id) && before.get(c.colony_id) !== c.weekday);
       if (add.length) {
-        const { error: e } = await supabase.from("user_colonies").insert(add.map((colony_id) => ({ user_id: profile.id, colony_id })));
+        const { error: e } = await supabase.from("user_colonies").insert(
+          add.map((c) => ({ user_id: profile.id, colony_id: c.colony_id, shift_weekday: c.weekday === "none" ? null : Number(c.weekday) })),
+        );
         if (e) throw e;
       }
       for (const c of remove) {
-        const { error: e } = await supabase.from("user_colonies").delete().eq("user_id", profile.id).eq("colony_id", c);
+        const { error: e } = await supabase.from("user_colonies").delete().eq("user_id", profile.id).eq("colony_id", c.colony_id);
         if (e) throw e;
       }
-      const newDay = day === "none" ? null : Number(day);
-      if (newDay !== profile.shift_weekday || add.length || remove.length) await scheduleWeekly(profile.id, newDay, cols);
+      for (const c of changed) {
+        const { error: e } = await supabase.from("user_colonies").update({ shift_weekday: c.weekday === "none" ? null : Number(c.weekday) })
+          .eq("user_id", profile.id).eq("colony_id", c.colony_id);
+        if (e) throw e;
+      }
+      if (add.length || remove.length || changed.length) await scheduleWeekly(profile.id, cols);
       if (r !== role) await saveRole({ data: { userId: profile.id, role: r } });
     },
     onSuccess: () => { toast.success("Guardado"); qc.invalidateQueries(); onClose(); },
@@ -521,7 +531,6 @@ function VolunteerDialog({ profile, role, colonyIds, onClose }: { profile: Profi
           <p className="text-sm text-muted-foreground">{profile.email}</p>
           <div className="space-y-1.5"><Label>Nombre</Label><Input className={field} value={name} onChange={(e) => setName(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>Teléfono</Label><Input className={field} value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label>Día de turno (cada semana)</Label><WeekdaySelect value={day} onChange={setDay} /></div>
           <div className="space-y-1.5"><Label>Información</Label><Textarea className="bg-card" value={bio} onChange={(e) => setBio(e.target.value)} /></div>
           <div className="space-y-1.5">
             <Label>Rol</Label>
@@ -533,7 +542,7 @@ function VolunteerDialog({ profile, role, colonyIds, onClose }: { profile: Profi
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5"><Label>Colonias</Label><ColonyChecks value={cols} onChange={setCols} /></div>
+          <div className="space-y-1.5"><Label>Colonias y día de turno</Label><ColonyDayPicker value={cols} onChange={setCols} /></div>
           <label className="flex items-center justify-between rounded-xl bg-card p-3 font-semibold">
             Cuenta activa <Switch checked={active} onCheckedChange={setActive} />
           </label>
