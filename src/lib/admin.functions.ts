@@ -185,12 +185,37 @@ export const deleteUser = createServerFn({ method: "POST" })
     if (data.userId === context.userId) throw new Error("No puedes eliminar tu propia cuenta");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const today = new Date().toISOString().slice(0, 10);
-    await supabaseAdmin.from("shifts").delete().eq("volunteer_id", data.userId).eq("status", "scheduled").gte("date", today);
+    // Future shifts they held as a replacement go back to the original volunteer.
+    const { data: covered } = await supabaseAdmin
+      .from("shifts")
+      .select("id, original_volunteer_id")
+      .eq("replacement_volunteer_id", data.userId)
+      .eq("status", "covered")
+      .gte("date", today);
+    for (const s of covered ?? []) {
+      if (s.original_volunteer_id && s.original_volunteer_id !== data.userId) {
+        await supabaseAdmin
+          .from("shifts")
+          .update({ status: "scheduled", volunteer_id: s.original_volunteer_id, original_volunteer_id: null, replacement_volunteer_id: null })
+          .eq("id", s.id);
+      }
+    }
+    await supabaseAdmin.from("shifts").delete().eq("volunteer_id", data.userId).gte("date", today);
+    await supabaseAdmin.from("notifications").delete().eq("user_id", data.userId);
     await supabaseAdmin.from("user_colonies").delete().eq("user_id", data.userId);
     await supabaseAdmin.from("user_roles").delete().eq("user_id", data.userId);
     const { error: pe } = await supabaseAdmin
       .from("profiles")
-      .update({ active: false, deleted_at: new Date().toISOString(), email: null, phone: null, bio: null })
+      .update({
+        name: "Usuario suprimido",
+        removed: true,
+        active: false,
+        deleted_at: new Date().toISOString(),
+        email: null,
+        phone: null,
+        bio: null,
+        usual_shift: null,
+      })
       .eq("id", data.userId);
     if (pe) throw new Error(pe.message);
     const { error } = await supabaseAdmin.auth.admin.deleteUser(data.userId);

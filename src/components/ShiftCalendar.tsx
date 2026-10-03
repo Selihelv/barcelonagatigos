@@ -17,7 +17,7 @@ import { es } from "date-fns/locale";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Empty, SectionTitle, useShell } from "@/components/AppShell";
 import { ShiftCard } from "@/components/shifts";
-import { useShiftsRange } from "@/lib/queries";
+import { useIsHidden, useShiftsRange } from "@/lib/queries";
 import { isoDate, parseIso } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
@@ -61,7 +61,8 @@ export function ShiftCalendar() {
   const gridEnd = endOfWeek(endOfMonth(month), { weekStartsOn: 1 });
   const shifts = useShiftsRange(colony.id, isoDate(gridStart), isoDate(gridEnd));
   const byDay = new Map<string, typeof shifts.data>();
-  (shifts.data ?? []).forEach((s) => byDay.set(s.date, [...(byDay.get(s.date) ?? []), s]));
+  const isHidden = useIsHidden();
+  (shifts.data ?? []).filter((s) => !isHidden(s.volunteer_id)).forEach((s) => byDay.set(s.date, [...(byDay.get(s.date) ?? []), s]));
   const days = eachDayOfInterval({ start: gridStart, end: gridEnd });
   const today = isoDate();
   const dayShifts = byDay.get(selected) ?? [];

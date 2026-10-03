@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Empty, SectionTitle, useShell } from "@/components/AppShell";
 import { IncidentCard, IncidentDetailDialog, ReportIncidentDialog } from "@/components/incidents";
 import { Button } from "@/components/ui/button";
-import { useIncidents, useProfileMap, useShiftsRange, useTasks, type Incident } from "@/lib/queries";
+import { useIncidents, useIsHidden, useProfileMap, useShiftsRange, useTasks, type Incident } from "@/lib/queries";
 import { PRIORITY_ORDER, isoDate } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
@@ -84,7 +84,8 @@ function Today() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const todayShifts = (shifts.data ?? []).filter((s) => s.status !== "cancelled");
+  const isHidden = useIsHidden();
+  const todayShifts = (shifts.data ?? []).filter((s) => s.status !== "cancelled" && !isHidden(s.volunteer_id));
   const activeTasks = (tasks.data ?? []).filter((t) => t.active && t.frequency !== "monthly");
   const monthlyTasks = (tasks.data ?? []).filter((t) => t.active && t.frequency === "monthly");
   const doneMap = new Map((daily.data ?? []).filter((d) => d.date === today).map((d) => [d.task_id, d]));
@@ -127,7 +128,7 @@ function Today() {
         </span>
         <span className="min-w-0 flex-1">
           <span className={cn("font-semibold", done && "text-foreground/40 line-through")}>{t.name}</span>
-          {done && d?.completed_by && <span className="ml-2 text-xs text-muted-foreground">· {name(d.completed_by)}</span>}
+          {done && d?.completed_by && !isHidden(d.completed_by) && <span className="ml-2 text-xs text-muted-foreground">· {name(d.completed_by)}</span>}
         </span>
       </button>
     );
