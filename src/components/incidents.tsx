@@ -74,7 +74,7 @@ export function IncidentCard({ incident, onClick }: { incident: Incident; onClic
           {STATUS_LABEL[incident.status]}
         </span>
         <span>
-          Reportó {name(incident.reported_by)} · Respons. {name(incident.assigned_to)}
+          {name(incident.reported_by) && <>Reportó {name(incident.reported_by)} · </>}Respons. {name(incident.assigned_to)}
         </span>
       </div>
     </button>

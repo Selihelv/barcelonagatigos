@@ -54,7 +54,7 @@ export function useProfileMap() {
   const q = useProfiles();
   const map = new Map<string, Profile>();
   (q.data ?? []).forEach((p) => map.set(p.id, p));
-  return (id: string | null | undefined) => (id ? (map.get(id)?.name ?? "—") : "Sin asignar");
+  return (id: string | null | undefined) => (id ? (map.get(id)?.name ?? (q.data ? "" : "—")) : "Sin asignar");
 }
 
 export type Member = Profile & { shift_weekday: number | null };
