@@ -142,7 +142,10 @@ export function ReportIncidentDialog({
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!title.trim()) return toast.error("Escribe un título");
+            if (!title.trim()) {
+              toast.error("Escribe un título");
+              return;
+            }
             m.mutate();
           }}
         >
