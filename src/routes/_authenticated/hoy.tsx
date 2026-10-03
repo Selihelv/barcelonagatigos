@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Empty, SectionTitle, useShell } from "@/components/AppShell";
 import { IncidentCard, IncidentDetailDialog, ReportIncidentDialog } from "@/components/incidents";
+import { HandoverNotes, SupplyLights } from "@/components/HandoverAndSupplies";
 import { Button } from "@/components/ui/button";
 import { useIncidents, useIsHidden, useProfileMap, useShiftsRange, useTasks, type Incident } from "@/lib/queries";
 import { PRIORITY_ORDER, isoDate } from "@/lib/labels";
@@ -208,6 +209,9 @@ function Today() {
         )}
       </section>
 
+      <HandoverNotes colonyId={colony.id} userId={userId} isAdmin={isAdmin} />
+
+
       <SectionTitle
         right={
           <span className="rounded-full bg-mint/15 px-3 py-1 font-display text-sm font-semibold text-mint">
@@ -239,6 +243,8 @@ function Today() {
           <div className="space-y-3">{sortedMonthlyTasks.map((t) => renderTask(t, monthMap, monthStart))}</div>
         </>
       )}
+
+      <SupplyLights colonyId={colony.id} userId={userId} />
 
       <div className="mt-6">
         <Button variant="report" size="xl" onClick={() => setReportOpen(true)}>
