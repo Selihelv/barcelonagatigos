@@ -35,7 +35,7 @@ import {
   type Task,
 } from "@/lib/queries";
 import { createVolunteer, listRoles, setUserRole } from "@/lib/admin.functions";
-import { CATEGORY_LABEL, CHANGE_LABEL, PRIORITY_LABEL, STATUS_LABEL, isoDate } from "@/lib/labels";
+import { CATEGORY_LABEL, CHANGE_LABEL, PRIORITY_LABEL, STATUS_LABEL, WEEKDAYS, isoDate } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -156,7 +156,7 @@ function AdminShifts() {
     <>
       <div className="mt-4 flex items-center justify-between">
         <p className="text-sm text-muted-foreground">Colonia: <b>{colony.name}</b></p>
-        <Button onClick={() => setEdit({ date: isoDate(), start_time: "09:00", end_time: "11:00" })}>
+        <Button onClick={() => setEdit({ date: isoDate() })}>
           <Plus /> Nuevo turno
         </Button>
       </div>
@@ -176,7 +176,7 @@ function AdminShifts() {
         {(changes.data ?? []).map((c: any) => (
           <div key={c.id} className="p-3">
             <b>{CHANGE_LABEL[c.action] ?? c.action}</b>
-            {c.shifts && <span className="text-muted-foreground"> · {c.shifts.date} {c.shifts.start_time?.slice(0, 5)}</span>}
+            {c.shifts && <span className="text-muted-foreground"> · {c.shifts.date}</span>}
             <p className="text-muted-foreground">
               {name(c.original_volunteer_id)}
               {c.replacement_volunteer_id && ` → ${name(c.replacement_volunteer_id)}`} · por {name(c.changed_by)} · {format(new Date(c.changed_at), "dd/MM HH:mm")}
@@ -194,8 +194,6 @@ function ShiftDialog({ shift, onClose }: { shift: Partial<Shift>; onClose: () =>
   const qc = useQueryClient();
   const members = useColonyMembers(colony.id);
   const [date, setDate] = useState(shift.date ?? isoDate());
-  const [start, setStart] = useState(shift.start_time?.slice(0, 5) ?? "09:00");
-  const [end, setEnd] = useState(shift.end_time?.slice(0, 5) ?? "11:00");
   const [vol, setVol] = useState(shift.volunteer_id ?? "none");
   const [repeat, setRepeat] = useState(1);
   const onError = useErr();
@@ -208,7 +206,7 @@ function ShiftDialog({ shift, onClose }: { shift: Partial<Shift>; onClose: () =>
     mutationFn: async () => {
       const volunteer_id = vol === "none" ? null : vol;
       if (shift.id) {
-        const patch: Partial<Shift> = { date, start_time: start, end_time: end, volunteer_id };
+        const patch: Partial<Shift> = { date, volunteer_id };
         if (volunteer_id !== shift.volunteer_id && shift.status === "needs_replacement" && volunteer_id) {
           patch.status = "covered" as const;
           patch.replacement_volunteer_id = volunteer_id;
@@ -219,8 +217,6 @@ function ShiftDialog({ shift, onClose }: { shift: Partial<Shift>; onClose: () =>
         const rows = Array.from({ length: repeat }, (_, i) => ({
           colony_id: colony.id,
           date: isoDate(addDays(new Date(date + "T00:00"), i * 7)),
-          start_time: start,
-          end_time: end,
           volunteer_id,
           original_volunteer_id: volunteer_id,
         }));
@@ -254,10 +250,6 @@ function ShiftDialog({ shift, onClose }: { shift: Partial<Shift>; onClose: () =>
         <DialogHeader><DialogTitle className="font-display text-2xl">{shift.id ? "Editar turno" : "Nuevo turno"}</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1.5"><Label>Fecha</Label><Input type="date" className={field} value={date} onChange={(e) => setDate(e.target.value)} /></div>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="space-y-1.5"><Label>Inicio</Label><Input type="time" className={field} value={start} onChange={(e) => setStart(e.target.value)} /></div>
-            <div className="space-y-1.5"><Label>Fin</Label><Input type="time" className={field} value={end} onChange={(e) => setEnd(e.target.value)} /></div>
-          </div>
           <div className="space-y-1.5">
             <Label>Voluntario</Label>
             <Select value={vol} onValueChange={setVol}>
@@ -417,6 +409,37 @@ function AdminVolunteers() {
   );
 }
 
+/** Replace future scheduled shifts of a volunteer with a weekly full-day shift (next 26 weeks). */
+async function scheduleWeekly(userId: string, weekday: number | null, colonyIds: string[]) {
+  const today = isoDate();
+  const { error: de } = await supabase.from("shifts").delete()
+    .eq("volunteer_id", userId).eq("status", "scheduled").gte("date", today);
+  if (de) throw de;
+  if (weekday == null || !colonyIds.length) return;
+  const start = new Date();
+  const offset = (weekday - ((start.getDay() + 6) % 7) + 7) % 7;
+  const first = addDays(start, offset);
+  const rows = colonyIds.flatMap((colony_id) =>
+    Array.from({ length: 26 }, (_, i) => ({
+      colony_id, date: isoDate(addDays(first, i * 7)), volunteer_id: userId, original_volunteer_id: userId,
+    })),
+  );
+  const { error } = await supabase.from("shifts").insert(rows);
+  if (error) throw error;
+}
+
+function WeekdaySelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger className={field}><SelectValue /></SelectTrigger>
+      <SelectContent>
+        <SelectItem value="none">Sin día fijo</SelectItem>
+        {WEEKDAYS.map((d, i) => <SelectItem key={d} value={String(i)}>{d}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  );
+}
+
 function ColonyChecks({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
   const colonies = useColonies();
   return (
@@ -440,14 +463,14 @@ function VolunteerDialog({ profile, role, colonyIds, onClose }: { profile: Profi
   const [name, setName] = useState(profile.name);
   const [phone, setPhone] = useState(profile.phone ?? "");
   const [bio, setBio] = useState(profile.bio ?? "");
-  const [usual, setUsual] = useState(profile.usual_shift ?? "");
+  const [day, setDay] = useState(profile.shift_weekday == null ? "none" : String(profile.shift_weekday));
   const [active, setActive] = useState(profile.active);
   const [r, setR] = useState(role);
   const [cols, setCols] = useState(colonyIds);
   const save = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.from("profiles").update({
-        name: name.trim(), phone: phone.trim() || null, bio: bio.trim() || null, usual_shift: usual.trim() || null, active,
+        name: name.trim(), phone: phone.trim() || null, bio: bio.trim() || null, shift_weekday: day === "none" ? null : Number(day), active,
       }).eq("id", profile.id);
       if (error) throw error;
       const add = cols.filter((c) => !colonyIds.includes(c));
@@ -460,6 +483,8 @@ function VolunteerDialog({ profile, role, colonyIds, onClose }: { profile: Profi
         const { error: e } = await supabase.from("user_colonies").delete().eq("user_id", profile.id).eq("colony_id", c);
         if (e) throw e;
       }
+      const newDay = day === "none" ? null : Number(day);
+      if (newDay !== profile.shift_weekday || add.length || remove.length) await scheduleWeekly(profile.id, newDay, cols);
       if (r !== role) await saveRole({ data: { userId: profile.id, role: r } });
     },
     onSuccess: () => { toast.success("Guardado"); qc.invalidateQueries(); onClose(); },
@@ -473,7 +498,7 @@ function VolunteerDialog({ profile, role, colonyIds, onClose }: { profile: Profi
           <p className="text-sm text-muted-foreground">{profile.email}</p>
           <div className="space-y-1.5"><Label>Nombre</Label><Input className={field} value={name} onChange={(e) => setName(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>Teléfono</Label><Input className={field} value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label>Turno habitual</Label><Input className={field} placeholder="Ej. Lunes 9:00" value={usual} onChange={(e) => setUsual(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label>Día de turno (cada semana)</Label><WeekdaySelect value={day} onChange={setDay} /></div>
           <div className="space-y-1.5"><Label>Información</Label><Textarea className="bg-card" value={bio} onChange={(e) => setBio(e.target.value)} /></div>
           <div className="space-y-1.5">
             <Label>Rol</Label>
@@ -504,8 +529,16 @@ function CreateVolunteerDialog({ onClose }: { onClose: () => void }) {
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<"admin" | "volunteer">("volunteer");
   const [cols, setCols] = useState<string[]>([]);
+  const [phone, setPhone] = useState("");
+  const [day, setDay] = useState("none");
   const m = useMutation({
-    mutationFn: () => create({ data: { name, email, password, role, colonyIds: cols } }),
+    mutationFn: async () => {
+      const weekday = day === "none" ? null : Number(day);
+      const { id } = await create({ data: { name, email, password, role, colonyIds: cols } });
+      const { error } = await supabase.from("profiles").update({ phone: phone.trim() || null, shift_weekday: weekday }).eq("id", id);
+      if (error) throw error;
+      await scheduleWeekly(id, weekday, cols);
+    },
     onSuccess: () => { toast.success("Voluntario creado. Comparte con él/ella su correo y contraseña."); qc.invalidateQueries(); onClose(); },
     onError: useErr(),
   });
@@ -517,6 +550,8 @@ function CreateVolunteerDialog({ onClose }: { onClose: () => void }) {
           <div className="space-y-1.5"><Label>Nombre</Label><Input className={field} value={name} onChange={(e) => setName(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>Correo</Label><Input type="email" className={field} value={email} onChange={(e) => setEmail(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>Contraseña inicial (mín. 8)</Label><Input className={field} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label>Teléfono</Label><Input type="tel" className={field} value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label>Día de turno (cada semana)</Label><WeekdaySelect value={day} onChange={setDay} /></div>
           <div className="space-y-1.5">
             <Label>Rol</Label>
             <Select value={role} onValueChange={(v) => setRole(v as any)}>
@@ -568,9 +603,11 @@ function ColonyDialog({ colony, onClose }: { colony: Partial<Colony>; onClose: (
   const [name, setName] = useState(colony.name ?? "");
   const [description, setDescription] = useState(colony.description ?? "");
   const [active, setActive] = useState(colony.active ?? true);
+  const [address, setAddress] = useState(colony.address ?? "");
+  const [cats, setCats] = useState(colony.cat_count == null ? "" : String(colony.cat_count));
   const save = useMutation({
     mutationFn: async () => {
-      const row = { name: name.trim(), description: description.trim() || null, active };
+      const row = { name: name.trim(), description: description.trim() || null, active, address: address.trim() || null, cat_count: cats === "" ? null : Math.max(0, Math.floor(Number(cats)) || 0) };
       if (colony.id) {
         const { error } = await supabase.from("colonies").update(row).eq("id", colony.id);
         if (error) throw error;
@@ -590,6 +627,8 @@ function ColonyDialog({ colony, onClose }: { colony: Partial<Colony>; onClose: (
         <DialogHeader><DialogTitle className="font-display text-2xl">{colony.id ? "Editar colonia" : "Nueva colonia"}</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1.5"><Label>Nombre</Label><Input className={field} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label>Dirección</Label><Input className={field} maxLength={200} value={address} onChange={(e) => setAddress(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label>Número de gatos</Label><Input type="number" min={0} className={field} value={cats} onChange={(e) => setCats(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>Descripción</Label><Textarea className="bg-card" maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} /></div>
           <label className="flex items-center justify-between rounded-xl bg-card p-3 font-semibold">
             Colonia activa <Switch checked={active} onCheckedChange={setActive} />

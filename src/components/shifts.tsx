@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { useProfileMap, type Shift } from "@/lib/queries";
-import { SHIFT_STATUS_LABEL, hhmm, parseIso } from "@/lib/labels";
+import { SHIFT_STATUS_LABEL, parseIso } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
 const STATUS_STYLE: Record<Shift["status"], string> = {
@@ -31,7 +31,7 @@ export function ShiftCard({ shift, showDate, action }: { shift: Shift; showDate?
             </p>
           )}
           <p className="font-display text-lg leading-tight font-semibold">
-            {hhmm(shift.start_time)} – {hhmm(shift.end_time)}
+            Día completo
           </p>
           <p className={cn("font-semibold", shift.status === "cancelled" && "line-through opacity-50")}>
             {shift.status === "needs_replacement" ? `${name(shift.original_volunteer_id ?? shift.volunteer_id)} no puede asistir` : name(shift.volunteer_id)}
