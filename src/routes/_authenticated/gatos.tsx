@@ -107,7 +107,7 @@ function Cats() {
 
 function CatCard({ cat, isAdmin, onEdit }: { cat: CatRow; isAdmin: boolean; onEdit: () => void }) {
   const url = usePhoto(cat.photo_url);
-  const st = STATUS[cat.status] ?? STATUS.resident;
+  const st = STATUS[cat.status] ?? { label: "En la colonia", tone: "bg-mint/20 text-mint" };
   return (
     <div className="card-soft overflow-hidden">
       <div className="grid aspect-[4/3] place-items-center bg-secondary">
