@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Cat, Check, MapPin, Sun } from "lucide-react";
+import { Cat, Check, CircleAlert, MapPin, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Empty, SectionTitle, useShell } from "@/components/AppShell";
@@ -91,6 +91,12 @@ function Today() {
   const monthMap = new Map((daily.data ?? []).filter((d) => d.date === monthStart).map((d) => [d.task_id, d]));
   const monthDone = monthlyTasks.filter((t) => monthMap.get(t.id)?.completed).length;
   const doneCount = activeTasks.filter((t) => doneMap.get(t.id)?.completed).length;
+  const sortedDailyTasks = [...activeTasks].sort(
+    (a, b) => Number(!!doneMap.get(a.id)?.completed) - Number(!!doneMap.get(b.id)?.completed),
+  );
+  const sortedMonthlyTasks = [...monthlyTasks].sort(
+    (a, b) => Number(!!monthMap.get(a.id)?.completed) - Number(!!monthMap.get(b.id)?.completed),
+  );
 
   const open = (incidents.data ?? [])
     .filter((i) => i.status !== "resolved")
@@ -104,7 +110,10 @@ function Today() {
       <button
         key={t.id}
         onClick={() => toggle.mutate({ taskId: t.id, done: !done, date })}
-        className="card-soft flex w-full items-center gap-3 px-4 py-3.5 text-left transition-transform active:translate-y-0.5"
+        className={cn(
+          "card-soft flex w-full items-center gap-3 px-4 text-left transition-transform active:translate-y-0.5",
+          done ? "py-2 opacity-75" : "py-3.5",
+        )}
       >
         <span
           className={cn(
@@ -116,9 +125,7 @@ function Today() {
         </span>
         <span className="min-w-0 flex-1">
           <span className={cn("block font-semibold", done && "text-foreground/40 line-through")}>{t.name}</span>
-          {done && d?.completed_by && (
-            <span className="block text-xs text-muted-foreground">Hecho por {name(d.completed_by)}</span>
-          )}
+          {done && d?.completed_by && <span className="ml-2 text-xs text-muted-foreground">· {name(d.completed_by)}</span>}
         </span>
       </button>
     );
@@ -149,7 +156,15 @@ function Today() {
             </div>
           </div>
         ) : (
-          todayShifts.map((s) => (
+          todayShifts.map((s) => {
+            const allDailyDone = activeTasks.length > 0 && doneCount === activeTasks.length;
+            const visitState = !s.arrived_at
+              ? { label: "Aún no ha llegado", tone: "bg-tomato/15 text-tomato", icon: CircleAlert }
+              : allDailyDone
+                ? { label: "Visita completada", tone: "bg-mint/20 text-mint", icon: Check }
+                : { label: "Está en la colonia", tone: "bg-sky/20 text-sky", icon: Sun };
+            const VisitIcon = visitState.icon;
+            return (
             <div
               key={s.id}
               className={cn(
@@ -165,11 +180,11 @@ function Today() {
                   {s.volunteer_id === userId ? "Tu turno hoy" : "Turno de hoy"}
                   {s.status === "needs_replacement" && " · busca sustituto"}
                 </p>
-                {s.arrived_at ? (
-                  <span className="mt-1 mr-1 inline-block rounded-full bg-sky/20 px-2.5 py-0.5 text-xs font-bold text-sky">
-                    En la colonia desde las {new Date(s.arrived_at).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}
-                  </span>
-                ) : s.volunteer_id === userId && s.status !== "needs_replacement" ? (
+                <span className={cn("mt-1 mr-1 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold", visitState.tone)}>
+                  <VisitIcon className="size-3.5" /> {visitState.label}
+                  {s.arrived_at && !allDailyDone && ` · desde las ${new Date(s.arrived_at).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}`}
+                </span>
+                {!s.arrived_at && s.volunteer_id === userId && s.status !== "needs_replacement" ? (
                   <Button size="sm" variant="mint" className="mt-2" disabled={arrive.isPending} onClick={() => arrive.mutate(s.id)}>
                     He llegado a la colonia
                   </Button>
@@ -184,7 +199,8 @@ function Today() {
                 </p>
               </div>
             </div>
-          ))
+            );
+          })
         )}
       </section>
 
@@ -199,7 +215,7 @@ function Today() {
       </SectionTitle>
       <div className="space-y-3">
         {activeTasks.length === 0 && <Empty>No hay tareas configuradas.</Empty>}
-        {activeTasks.map((t) => renderTask(t, doneMap, today))}
+        {sortedDailyTasks.map((t) => renderTask(t, doneMap, today))}
       </div>
 
       {monthlyTasks.length > 0 && (
@@ -213,7 +229,7 @@ function Today() {
           >
             Tareas del mes
           </SectionTitle>
-          <div className="space-y-3">{monthlyTasks.map((t) => renderTask(t, monthMap, monthStart))}</div>
+          <div className="space-y-3">{sortedMonthlyTasks.map((t) => renderTask(t, monthMap, monthStart))}</div>
         </>
       )}
 
