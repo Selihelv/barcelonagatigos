@@ -125,9 +125,17 @@ export function ShiftCalendar() {
           })}
         </div>
         <div className="mt-3 flex flex-wrap gap-3 text-xs font-semibold text-muted-foreground">
-          <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-primary" />Programado</span>
-          <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-mint" />Sustituido</span>
-          <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-tomato" />Busca sustituto</span>
+          {[
+            { label: "Programado", dot: "bg-primary", chip: "bg-primary/10 text-primary" },
+            { label: "En la colonia", dot: "bg-sky", chip: "bg-sky/20 text-sky" },
+            { label: "Visita completada", dot: "bg-mint", chip: "bg-mint/20 text-mint" },
+            { label: "Busca sustituto", dot: "bg-tomato", chip: "bg-tomato/10 text-tomato" },
+          ].map((l) => (
+            <span key={l.label} className={cn("flex items-center gap-1.5 rounded-full px-2.5 py-1", l.chip)}>
+              <span className={cn("size-2 rounded-full", l.dot)} />
+              {l.label}
+            </span>
+          ))}
         </div>
       </div>
 
