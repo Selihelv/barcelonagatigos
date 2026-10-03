@@ -129,9 +129,13 @@ export function ShiftCalendar() {
               >
                 {format(d, "d")}
                 <span className="flex h-1.5 gap-0.5">
-                  {list.slice(0, 3).map((s) => (
-                    <span key={s.id} className={cn("size-1.5 rounded-full", key === selected ? "bg-primary-foreground" : DOT[s.status])} />
-                  ))}
+                  {list.slice(0, 3).map((s) => {
+                    const v = visitOf(s);
+                    const dot = v === "completed" ? "bg-mint" : v === "present" ? "bg-sky" : DOT[s.status];
+                    return (
+                      <span key={s.id} className={cn("size-1.5 rounded-full", key === selected ? "bg-primary-foreground" : dot)} />
+                    );
+                  })}
                 </span>
               </button>
             );
