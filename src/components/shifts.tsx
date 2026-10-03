@@ -22,17 +22,24 @@ export function ShiftCard({
   shift,
   showDate,
   showCalendarReplacement,
+  visit,
   action,
 }: {
   shift: Shift;
   showDate?: boolean;
   showCalendarReplacement?: boolean;
+  visit?: "completed" | "present";
   action?: ReactNode;
 }) {
   const name = useProfileMap();
   const replaced = shift.original_volunteer_id && shift.original_volunteer_id !== shift.volunteer_id;
+  const badge = visit === "completed"
+    ? { label: "Visita completada", style: "bg-mint/20 text-mint", border: "border-mint" }
+    : visit === "present"
+      ? { label: "En la colonia", style: "bg-sky/20 text-sky", border: "border-sky" }
+      : { label: SHIFT_STATUS_LABEL[shift.status], style: STATUS_STYLE[shift.status], border: BORDER[shift.status] };
   return (
-    <div className={cn("card-soft border-l-4 p-4", BORDER[shift.status])}>
+    <div className={cn("card-soft border-l-4 p-4", badge.border)}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           {showDate && (
@@ -53,8 +60,8 @@ export function ShiftCard({
             </p>
           )}
         </div>
-        <span className={cn("shrink-0 rounded-md px-2 py-0.5 text-sm font-semibold", STATUS_STYLE[shift.status])}>
-          {SHIFT_STATUS_LABEL[shift.status]}
+        <span className={cn("shrink-0 rounded-md px-2 py-0.5 text-sm font-semibold", badge.style)}>
+          {badge.label}
         </span>
       </div>
       {!showCalendarReplacement && replaced && shift.status === "covered" && (

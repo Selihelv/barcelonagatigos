@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -58,6 +58,20 @@ export function ShiftCalendar() {
   });
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [selected, setSelected] = useState(isoDate());
+  const dayProgress = useQuery({
+    queryKey: ["day_progress", colony.id, selected],
+    queryFn: async () => {
+      const [t, d] = await Promise.all([
+        supabase.from("tasks").select("id").eq("colony_id", colony.id).eq("active", true).eq("frequency", "daily"),
+        supabase.from("daily_tasks").select("task_id").eq("colony_id", colony.id).eq("date", selected).eq("completed", true),
+      ]);
+      const ids = new Set((t.data ?? []).map((x) => x.id));
+      const done = (d.data ?? []).filter((x) => ids.has(x.task_id)).length;
+      return ids.size > 0 && done >= ids.size;
+    },
+  });
+  const visitOf = (s: Shift): "completed" | "present" | undefined =>
+    s.status === "needs_replacement" || s.status === "cancelled" || !s.arrived_at ? undefined : dayProgress.data ? "completed" : "present";
   const gridStart = startOfWeek(month, { weekStartsOn: 1 });
   const gridEnd = endOfWeek(endOfMonth(month), { weekStartsOn: 1 });
   const shifts = useShiftsRange(colony.id, isoDate(gridStart), isoDate(gridEnd));
@@ -127,6 +141,7 @@ export function ShiftCalendar() {
             key={s.id}
             shift={s}
             showCalendarReplacement
+            visit={visitOf(s)}
             action={
               <div className="space-y-2">
                 {s.date < today || s.volunteer_id !== userId ? null : s.status === "covered" && s.replacement_volunteer_id === userId && s.original_volunteer_id ? (
