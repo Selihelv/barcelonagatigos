@@ -165,6 +165,16 @@ export function AppShell({
               {eyebrow ?? today}
             </p>
             <div className="flex items-center gap-2">
+            {isAdmin && (
+              <Link
+                to="/admin"
+                aria-label="Administración"
+                title="Administración"
+                className="grid size-9 place-items-center rounded-full bg-primary-foreground/20 outline-1 -outline-offset-1 outline-primary-foreground/30"
+              >
+                <Settings className="size-5" />
+              </Link>
+            )}
             <NotificationsBell userId={user.id} />
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -186,13 +196,6 @@ export function AppShell({
                     <UserRound /> Mi cuenta
                   </Link>
                 </DropdownMenuItem>
-                {isAdmin && (
-                  <DropdownMenuItem asChild>
-                    <Link to="/admin">
-                      <Settings /> Administración
-                    </Link>
-                  </DropdownMenuItem>
-                )}
                 <DropdownMenuItem onClick={signOut}>
                   <LogOut /> Cerrar sesión
                 </DropdownMenuItem>
