@@ -17,6 +17,7 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedCalendarioRouteImport } from './routes/_authenticated/calendario'
 import { Route as AuthenticatedCuentaRouteImport } from './routes/_authenticated/cuenta'
 import { Route as AuthenticatedEquipoRouteImport } from './routes/_authenticated/equipo'
+import { Route as AuthenticatedGatosRouteImport } from './routes/_authenticated/gatos'
 import { Route as AuthenticatedHoyRouteImport } from './routes/_authenticated/hoy'
 import { Route as AuthenticatedTurnosRouteImport } from './routes/_authenticated/turnos'
 
@@ -59,6 +60,11 @@ const AuthenticatedEquipoRoute = AuthenticatedEquipoRouteImport.update({
   path: '/equipo',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedGatosRoute = AuthenticatedGatosRouteImport.update({
+  id: '/gatos',
+  path: '/gatos',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedHoyRoute = AuthenticatedHoyRouteImport.update({
   id: '/hoy',
   path: '/hoy',
@@ -78,6 +84,7 @@ export interface FileRoutesByFullPath {
   '/calendario': typeof AuthenticatedCalendarioRoute
   '/cuenta': typeof AuthenticatedCuentaRoute
   '/equipo': typeof AuthenticatedEquipoRoute
+  '/gatos': typeof AuthenticatedGatosRoute
   '/hoy': typeof AuthenticatedHoyRoute
   '/turnos': typeof AuthenticatedTurnosRoute
 }
@@ -89,6 +96,7 @@ export interface FileRoutesByTo {
   '/calendario': typeof AuthenticatedCalendarioRoute
   '/cuenta': typeof AuthenticatedCuentaRoute
   '/equipo': typeof AuthenticatedEquipoRoute
+  '/gatos': typeof AuthenticatedGatosRoute
   '/hoy': typeof AuthenticatedHoyRoute
   '/turnos': typeof AuthenticatedTurnosRoute
 }
@@ -102,6 +110,7 @@ export interface FileRoutesById {
   '/_authenticated/calendario': typeof AuthenticatedCalendarioRoute
   '/_authenticated/cuenta': typeof AuthenticatedCuentaRoute
   '/_authenticated/equipo': typeof AuthenticatedEquipoRoute
+  '/_authenticated/gatos': typeof AuthenticatedGatosRoute
   '/_authenticated/hoy': typeof AuthenticatedHoyRoute
   '/_authenticated/turnos': typeof AuthenticatedTurnosRoute
 }
@@ -115,6 +124,7 @@ export interface FileRouteTypes {
     | '/calendario'
     | '/cuenta'
     | '/equipo'
+    | '/gatos'
     | '/hoy'
     | '/turnos'
   fileRoutesByTo: FileRoutesByTo
@@ -126,6 +136,7 @@ export interface FileRouteTypes {
     | '/calendario'
     | '/cuenta'
     | '/equipo'
+    | '/gatos'
     | '/hoy'
     | '/turnos'
   id:
@@ -138,6 +149,7 @@ export interface FileRouteTypes {
     | '/_authenticated/calendario'
     | '/_authenticated/cuenta'
     | '/_authenticated/equipo'
+    | '/_authenticated/gatos'
     | '/_authenticated/hoy'
     | '/_authenticated/turnos'
   fileRoutesById: FileRoutesById
@@ -207,6 +219,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEquipoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/gatos': {
+      id: '/_authenticated/gatos'
+      path: '/gatos'
+      fullPath: '/gatos'
+      preLoaderRoute: typeof AuthenticatedGatosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/hoy': {
       id: '/_authenticated/hoy'
       path: '/hoy'
@@ -229,6 +248,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCalendarioRoute: typeof AuthenticatedCalendarioRoute
   AuthenticatedCuentaRoute: typeof AuthenticatedCuentaRoute
   AuthenticatedEquipoRoute: typeof AuthenticatedEquipoRoute
+  AuthenticatedGatosRoute: typeof AuthenticatedGatosRoute
   AuthenticatedHoyRoute: typeof AuthenticatedHoyRoute
   AuthenticatedTurnosRoute: typeof AuthenticatedTurnosRoute
 }
@@ -238,6 +258,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCalendarioRoute: AuthenticatedCalendarioRoute,
   AuthenticatedCuentaRoute: AuthenticatedCuentaRoute,
   AuthenticatedEquipoRoute: AuthenticatedEquipoRoute,
+  AuthenticatedGatosRoute: AuthenticatedGatosRoute,
   AuthenticatedHoyRoute: AuthenticatedHoyRoute,
   AuthenticatedTurnosRoute: AuthenticatedTurnosRoute,
 }

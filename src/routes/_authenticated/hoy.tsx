@@ -139,7 +139,7 @@ function Today() {
 
   return (
     <>
-      {(colony.address || colony.cat_count != null || colony.description) && (
+      {true && (
         <section className="card-soft mb-3 space-y-1.5 p-4">
           {colony.address && (
             <p className="flex items-center gap-2 font-semibold"><MapPin className="size-5 shrink-0 text-primary" />{colony.address}</p>
