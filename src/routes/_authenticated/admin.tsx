@@ -634,13 +634,14 @@ function CreateVolunteerDialog({ onClose }: { onClose: () => void }) {
   const [phone, setPhone] = useState("");
   const m = useMutation({
     mutationFn: async () => {
-      const { id } = await create({
+      const result = await create({
         data: {
           name, email: email.trim(), password, phone: phone.trim(), role: email.trim() ? role : "volunteer",
           colonies: cols.map((c) => ({ colony_id: c.colony_id, shift_weekday: c.weekday === "none" ? null : Number(c.weekday) })),
         },
       });
-      await scheduleWeekly(id, cols);
+      await scheduleWeekly(result.id, cols);
+      return result;
     },
     onSuccess: (result) => { toast.success(result.pending ? "Voluntario guardado sin acceso" : "Voluntario creado con acceso"); qc.invalidateQueries(); onClose(); },
     onError: useErr(),
