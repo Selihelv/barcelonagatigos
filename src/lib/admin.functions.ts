@@ -15,7 +15,14 @@ const createSchema = z.object({
   password: z.string().min(8).max(72),
   name: z.string().trim().min(1).max(100),
   role: z.enum(["admin", "volunteer"]),
-  colonyIds: z.array(z.string().uuid()).max(50),
+  colonies: z
+    .array(
+      z.object({
+        colony_id: z.string().uuid(),
+        shift_weekday: z.number().int().min(0).max(6).nullable(),
+      }),
+    )
+    .max(50),
 });
 
 export const createVolunteer = createServerFn({ method: "POST" })
@@ -36,10 +43,10 @@ export const createVolunteer = createServerFn({ method: "POST" })
       await supabaseAdmin.from("user_roles").delete().eq("user_id", id);
       await supabaseAdmin.from("user_roles").insert({ user_id: id, role: "admin" });
     }
-    if (data.colonyIds.length) {
-      await supabaseAdmin
-        .from("user_colonies")
-        .insert(data.colonyIds.map((colony_id) => ({ user_id: id, colony_id })));
+    if (data.colonies.length) {
+      await supabaseAdmin.from("user_colonies").insert(
+        data.colonies.map((c) => ({ user_id: id, colony_id: c.colony_id, shift_weekday: c.shift_weekday })),
+      );
     }
     return { id };
   });

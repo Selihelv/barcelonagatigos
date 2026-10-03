@@ -57,17 +57,19 @@ export function useProfileMap() {
   return (id: string | null | undefined) => (id ? (map.get(id)?.name ?? "—") : "Sin asignar");
 }
 
+export type Member = Profile & { shift_weekday: number | null };
+
 export function useColonyMembers(colonyId: string | undefined) {
   return useQuery({
     queryKey: ["members", colonyId],
     enabled: !!colonyId,
     queryFn: async () => {
       const rows = unwrap(
-        await supabase.from("user_colonies").select("profiles(*)").eq("colony_id", colonyId!),
-      ) as { profiles: Profile | null }[];
+        await supabase.from("user_colonies").select("shift_weekday, profiles(*)").eq("colony_id", colonyId!),
+      ) as { shift_weekday: number | null; profiles: Profile | null }[];
       return rows
-        .map((r) => r.profiles)
-        .filter((p): p is Profile => !!p)
+        .filter((r): r is { shift_weekday: number | null; profiles: Profile } => !!r.profiles)
+        .map((r) => ({ ...r.profiles, shift_weekday: r.shift_weekday }))
         .sort((a, b) => a.name.localeCompare(b.name));
     },
   });
