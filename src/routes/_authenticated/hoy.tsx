@@ -117,7 +117,7 @@ function Today() {
                   {s.status === "needs_replacement" && " · busca sustituto"}
                 </p>
                 <p className="truncate font-display text-lg leading-tight font-semibold">
-                  {name(s.volunteer_id)} · Día completo
+                  {name(s.volunteer_id)}
                 </p>
               </div>
             </div>

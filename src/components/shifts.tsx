@@ -18,7 +18,17 @@ const BORDER: Record<Shift["status"], string> = {
   cancelled: "border-foreground/15",
 };
 
-export function ShiftCard({ shift, showDate, action }: { shift: Shift; showDate?: boolean; action?: ReactNode }) {
+export function ShiftCard({
+  shift,
+  showDate,
+  showCalendarReplacement,
+  action,
+}: {
+  shift: Shift;
+  showDate?: boolean;
+  showCalendarReplacement?: boolean;
+  action?: ReactNode;
+}) {
   const name = useProfileMap();
   const replaced = shift.original_volunteer_id && shift.original_volunteer_id !== shift.volunteer_id;
   return (
@@ -30,18 +40,24 @@ export function ShiftCard({ shift, showDate, action }: { shift: Shift; showDate?
               {format(parseIso(shift.date), "EEEE d MMM", { locale: es })}
             </p>
           )}
-          <p className="font-display text-lg leading-tight font-semibold">
-            Día completo
-          </p>
-          <p className={cn("font-semibold", shift.status === "cancelled" && "line-through opacity-50")}>
-            {shift.status === "needs_replacement" ? `${name(shift.original_volunteer_id ?? shift.volunteer_id)} no puede asistir` : name(shift.volunteer_id)}
-          </p>
+          {showCalendarReplacement && replaced && shift.status === "covered" ? (
+            <>
+              <p className="font-semibold">{name(shift.original_volunteer_id)} · Solicitó cambio</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Sustituye: <b>{name(shift.replacement_volunteer_id ?? shift.volunteer_id)}</b>
+              </p>
+            </>
+          ) : (
+            <p className={cn("font-semibold", shift.status === "cancelled" && "line-through opacity-50")}>
+              {shift.status === "needs_replacement" ? `${name(shift.original_volunteer_id ?? shift.volunteer_id)} no puede asistir` : name(shift.volunteer_id)}
+            </p>
+          )}
         </div>
         <span className={cn("shrink-0 rounded-md px-2 py-0.5 text-sm font-semibold", STATUS_STYLE[shift.status])}>
           {SHIFT_STATUS_LABEL[shift.status]}
         </span>
       </div>
-      {replaced && shift.status === "covered" && (
+      {!showCalendarReplacement && replaced && shift.status === "covered" && (
         <p className="mt-2 text-sm text-muted-foreground">
           Original: <b>{name(shift.original_volunteer_id)}</b> · Sustituto: <b>{name(shift.replacement_volunteer_id)}</b>
         </p>
