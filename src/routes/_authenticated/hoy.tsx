@@ -153,6 +153,11 @@ function Today() {
                   {s.volunteer_id === userId ? "Tu turno hoy" : "Turno de hoy"}
                   {s.status === "needs_replacement" && " · busca sustituto"}
                 </p>
+                {s.status === "covered" && s.original_volunteer_id && s.original_volunteer_id !== s.volunteer_id && (
+                  <span className="mt-1 inline-block rounded-full bg-mint/20 px-2.5 py-0.5 text-xs font-bold text-mint">
+                    Sustitución · sustituye a {name(s.original_volunteer_id)}
+                  </span>
+                )}
                 <p className="truncate font-display text-lg leading-tight font-semibold">
                   {name(s.volunteer_id)}
                 </p>
