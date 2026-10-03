@@ -1,0 +1,194 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Check, Sun } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { AppShell, Empty, SectionTitle, useShell } from "@/components/AppShell";
+import { IncidentCard, IncidentDetailDialog, ReportIncidentDialog } from "@/components/incidents";
+import { Button } from "@/components/ui/button";
+import { useIncidents, useProfileMap, useShiftsRange, useTasks, type Incident } from "@/lib/queries";
+import { PRIORITY_ORDER, hhmm, isoDate } from "@/lib/labels";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/_authenticated/hoy")({
+  head: () => ({
+    meta: [
+      { title: "Hoy — Colonias" },
+      { name: "description", content: "El turno, las tareas y las incidencias de hoy en tu colonia." },
+      { property: "og:title", content: "Hoy — Colonias" },
+      { property: "og:description", content: "El turno, las tareas y las incidencias de hoy en tu colonia." },
+    ],
+  }),
+  component: () => (
+    <AppShell>
+      <Today />
+    </AppShell>
+  ),
+});
+
+function Today() {
+  const { colony, userId, isAdmin } = useShell();
+  const today = isoDate();
+  const qc = useQueryClient();
+  const name = useProfileMap();
+  const shifts = useShiftsRange(colony.id, today, today);
+  const tasks = useTasks(colony.id);
+  const incidents = useIncidents(colony.id);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [detail, setDetail] = useState<Incident | null>(null);
+  const [showResolved, setShowResolved] = useState(false);
+
+  const daily = useQuery({
+    queryKey: ["daily", colony.id, today],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("daily_tasks")
+        .select("*")
+        .eq("colony_id", colony.id)
+        .eq("date", today);
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const toggle = useMutation({
+    mutationFn: async ({ taskId, done }: { taskId: string; done: boolean }) => {
+      const { error } = await supabase.from("daily_tasks").upsert(
+        {
+          colony_id: colony.id,
+          task_id: taskId,
+          date: today,
+          completed: done,
+          completed_by: done ? userId : null,
+          completed_at: done ? new Date().toISOString() : null,
+        },
+        { onConflict: "task_id,date" },
+      );
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["daily", colony.id, today] }),
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const todayShifts = (shifts.data ?? []).filter((s) => s.status !== "cancelled");
+  const activeTasks = (tasks.data ?? []).filter((t) => t.active);
+  const doneMap = new Map((daily.data ?? []).map((d) => [d.task_id, d]));
+  const doneCount = activeTasks.filter((t) => doneMap.get(t.id)?.completed).length;
+
+  const open = (incidents.data ?? [])
+    .filter((i) => i.status !== "resolved")
+    .sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]);
+  const resolved = (incidents.data ?? []).filter((i) => i.status === "resolved");
+
+  return (
+    <>
+      <section className="space-y-3">
+        {todayShifts.length === 0 ? (
+          <div className="card-soft shadow-chunky flex items-center gap-4 p-4">
+            <div className="grid size-14 shrink-0 place-items-center rounded-2xl bg-secondary">
+              <Sun className="size-7 text-muted-foreground" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-muted-foreground">Turno de hoy</p>
+              <p className="font-display text-lg font-semibold">Nadie asignado todavía</p>
+            </div>
+          </div>
+        ) : (
+          todayShifts.map((s) => (
+            <div key={s.id} className="card-soft shadow-chunky flex items-center gap-4 p-4">
+              <div className="grid size-14 shrink-0 place-items-center rounded-2xl bg-mint/20">
+                <Sun className="size-7 text-mint" strokeWidth={2.4} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-muted-foreground">
+                  {s.volunteer_id === userId ? "Tu turno hoy" : "Turno de hoy"}
+                  {s.status === "needs_replacement" && " · busca sustituto"}
+                </p>
+                <p className="truncate font-display text-lg leading-tight font-semibold">
+                  {name(s.volunteer_id)} · {hhmm(s.start_time)} – {hhmm(s.end_time)}
+                </p>
+              </div>
+            </div>
+          ))
+        )}
+      </section>
+
+      <SectionTitle
+        right={
+          <span className="rounded-full bg-mint/15 px-3 py-1 font-display text-sm font-semibold text-mint">
+            {doneCount}/{activeTasks.length}
+          </span>
+        }
+      >
+        Tareas de hoy
+      </SectionTitle>
+      <div className="space-y-3">
+        {activeTasks.length === 0 && <Empty>No hay tareas configuradas.</Empty>}
+        {activeTasks.map((t) => {
+          const d = doneMap.get(t.id);
+          const done = !!d?.completed;
+          return (
+            <button
+              key={t.id}
+              onClick={() => toggle.mutate({ taskId: t.id, done: !done })}
+              className="card-soft flex w-full items-center gap-3 px-4 py-3.5 text-left transition-transform active:translate-y-0.5"
+            >
+              <span
+                className={cn(
+                  "grid size-7 shrink-0 place-items-center rounded-full transition-colors",
+                  done ? "bg-mint text-mint-foreground" : "border-2 border-foreground/15",
+                )}
+              >
+                {done && <Check className="size-4" strokeWidth={3.5} />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className={cn("block font-semibold", done && "text-foreground/40 line-through")}>
+                  {t.name}
+                </span>
+                {done && d?.completed_by && (
+                  <span className="block text-xs text-muted-foreground">Hecho por {name(d.completed_by)}</span>
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-6">
+        <Button variant="report" size="xl" onClick={() => setReportOpen(true)}>
+          + Reportar incidencia
+        </Button>
+      </div>
+
+      <SectionTitle>Incidencias abiertas</SectionTitle>
+      <div className="space-y-3">
+        {open.length === 0 && <Empty>Todo en orden. ¡Ninguna incidencia abierta! 🐾</Empty>}
+        {open.map((i) => (
+          <IncidentCard key={i.id} incident={i} onClick={() => setDetail(i)} />
+        ))}
+      </div>
+
+      {resolved.length > 0 && (
+        <div className="mt-5">
+          <button
+            className="w-full text-center text-sm font-semibold text-muted-foreground"
+            onClick={() => setShowResolved((v) => !v)}
+          >
+            {showResolved ? "Ocultar" : "Ver"} historial de resueltas ({resolved.length})
+          </button>
+          {showResolved && (
+            <div className="mt-3 space-y-3 opacity-80">
+              {resolved.map((i) => (
+                <IncidentCard key={i.id} incident={i} onClick={() => setDetail(i)} />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      <ReportIncidentDialog open={reportOpen} onOpenChange={setReportOpen} colonyId={colony.id} userId={userId} />
+      <IncidentDetailDialog incident={detail} onClose={() => setDetail(null)} isAdmin={isAdmin} />
+    </>
+  );
+}

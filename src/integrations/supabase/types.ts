@@ -1,0 +1,579 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.18"
+  }
+  public: {
+    Tables: {
+      colonies: {
+        Row: {
+          active: boolean
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      daily_tasks: {
+        Row: {
+          colony_id: string
+          completed: boolean
+          completed_at: string | null
+          completed_by: string | null
+          date: string
+          id: string
+          task_id: string
+        }
+        Insert: {
+          colony_id: string
+          completed?: boolean
+          completed_at?: string | null
+          completed_by?: string | null
+          date: string
+          id?: string
+          task_id: string
+        }
+        Update: {
+          colony_id?: string
+          completed?: boolean
+          completed_at?: string | null
+          completed_by?: string | null
+          date?: string
+          id?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_tasks_colony_id_fkey"
+            columns: ["colony_id"]
+            isOneToOne: false
+            referencedRelation: "colonies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "daily_tasks_completed_by_fkey"
+            columns: ["completed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "daily_tasks_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      incidents: {
+        Row: {
+          assigned_to: string | null
+          category: Database["public"]["Enums"]["incident_category"]
+          colony_id: string
+          created_at: string
+          description: string | null
+          id: string
+          photo_url: string | null
+          priority: Database["public"]["Enums"]["incident_priority"]
+          reported_by: string | null
+          resolved_at: string | null
+          status: Database["public"]["Enums"]["incident_status"]
+          title: string
+        }
+        Insert: {
+          assigned_to?: string | null
+          category?: Database["public"]["Enums"]["incident_category"]
+          colony_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          photo_url?: string | null
+          priority?: Database["public"]["Enums"]["incident_priority"]
+          reported_by?: string | null
+          resolved_at?: string | null
+          status?: Database["public"]["Enums"]["incident_status"]
+          title: string
+        }
+        Update: {
+          assigned_to?: string | null
+          category?: Database["public"]["Enums"]["incident_category"]
+          colony_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          photo_url?: string | null
+          priority?: Database["public"]["Enums"]["incident_priority"]
+          reported_by?: string | null
+          resolved_at?: string | null
+          status?: Database["public"]["Enums"]["incident_status"]
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "incidents_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidents_colony_id_fkey"
+            columns: ["colony_id"]
+            isOneToOne: false
+            referencedRelation: "colonies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidents_reported_by_fkey"
+            columns: ["reported_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          active: boolean
+          bio: string | null
+          created_at: string
+          email: string | null
+          id: string
+          name: string
+          phone: string | null
+          usual_shift: string | null
+        }
+        Insert: {
+          active?: boolean
+          bio?: string | null
+          created_at?: string
+          email?: string | null
+          id: string
+          name?: string
+          phone?: string | null
+          usual_shift?: string | null
+        }
+        Update: {
+          active?: boolean
+          bio?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          name?: string
+          phone?: string | null
+          usual_shift?: string | null
+        }
+        Relationships: []
+      }
+      shift_changes: {
+        Row: {
+          action: string
+          changed_at: string
+          changed_by: string | null
+          colony_id: string
+          id: string
+          original_volunteer_id: string | null
+          replacement_volunteer_id: string | null
+          shift_id: string
+        }
+        Insert: {
+          action: string
+          changed_at?: string
+          changed_by?: string | null
+          colony_id: string
+          id?: string
+          original_volunteer_id?: string | null
+          replacement_volunteer_id?: string | null
+          shift_id: string
+        }
+        Update: {
+          action?: string
+          changed_at?: string
+          changed_by?: string | null
+          colony_id?: string
+          id?: string
+          original_volunteer_id?: string | null
+          replacement_volunteer_id?: string | null
+          shift_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shift_changes_colony_id_fkey"
+            columns: ["colony_id"]
+            isOneToOne: false
+            referencedRelation: "colonies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shift_changes_original_volunteer_id_fkey"
+            columns: ["original_volunteer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shift_changes_replacement_volunteer_id_fkey"
+            columns: ["replacement_volunteer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shift_changes_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "shifts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shifts: {
+        Row: {
+          colony_id: string
+          created_at: string
+          date: string
+          end_time: string
+          id: string
+          original_volunteer_id: string | null
+          replacement_volunteer_id: string | null
+          start_time: string
+          status: Database["public"]["Enums"]["shift_status"]
+          volunteer_id: string | null
+        }
+        Insert: {
+          colony_id: string
+          created_at?: string
+          date: string
+          end_time: string
+          id?: string
+          original_volunteer_id?: string | null
+          replacement_volunteer_id?: string | null
+          start_time: string
+          status?: Database["public"]["Enums"]["shift_status"]
+          volunteer_id?: string | null
+        }
+        Update: {
+          colony_id?: string
+          created_at?: string
+          date?: string
+          end_time?: string
+          id?: string
+          original_volunteer_id?: string | null
+          replacement_volunteer_id?: string | null
+          start_time?: string
+          status?: Database["public"]["Enums"]["shift_status"]
+          volunteer_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shifts_colony_id_fkey"
+            columns: ["colony_id"]
+            isOneToOne: false
+            referencedRelation: "colonies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shifts_original_volunteer_id_fkey"
+            columns: ["original_volunteer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shifts_replacement_volunteer_id_fkey"
+            columns: ["replacement_volunteer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shifts_volunteer_id_fkey"
+            columns: ["volunteer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tasks: {
+        Row: {
+          active: boolean
+          colony_id: string
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          active?: boolean
+          colony_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          active?: boolean
+          colony_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tasks_colony_id_fkey"
+            columns: ["colony_id"]
+            isOneToOne: false
+            referencedRelation: "colonies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_colonies: {
+        Row: {
+          colony_id: string
+          user_id: string
+        }
+        Insert: {
+          colony_id: string
+          user_id: string
+        }
+        Update: {
+          colony_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_colonies_colony_id_fkey"
+            columns: ["colony_id"]
+            isOneToOne: false
+            referencedRelation: "colonies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_colonies_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      cover_shift: { Args: { _shift_id: string }; Returns: undefined }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_member: { Args: { _colony_id: string }; Returns: boolean }
+      request_replacement: { Args: { _shift_id: string }; Returns: undefined }
+      shares_colony: { Args: { _other: string }; Returns: boolean }
+    }
+    Enums: {
+      app_role: "admin" | "volunteer"
+      incident_category:
+        | "sick_injured"
+        | "food_water"
+        | "infrastructure"
+        | "material"
+        | "behavior"
+        | "other"
+      incident_priority: "normal" | "important" | "urgent"
+      incident_status: "pending" | "in_review" | "resolved"
+      shift_status: "scheduled" | "needs_replacement" | "covered" | "cancelled"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      app_role: ["admin", "volunteer"],
+      incident_category: [
+        "sick_injured",
+        "food_water",
+        "infrastructure",
+        "material",
+        "behavior",
+        "other",
+      ],
+      incident_priority: ["normal", "important", "urgent"],
+      incident_status: ["pending", "in_review", "resolved"],
+      shift_status: ["scheduled", "needs_replacement", "covered", "cancelled"],
+    },
+  },
+} as const

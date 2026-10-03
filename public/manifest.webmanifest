@@ -1,0 +1,9 @@
+{
+  "name": "Colonias — Voluntariado felino",
+  "short_name": "Colonias",
+  "start_url": "/hoy",
+  "display": "standalone",
+  "background_color": "#FFF6E5",
+  "theme_color": "#FF6B35",
+  "icons": [{ "src": "/favicon.ico", "sizes": "64x64", "type": "image/x-icon" }]
+}
