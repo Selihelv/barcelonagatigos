@@ -235,6 +235,7 @@ export type Database = {
           name: string
           pending_access: boolean
           phone: string | null
+          removed: boolean
           shift_weekday: number | null
           usual_shift: string | null
         }
@@ -248,6 +249,7 @@ export type Database = {
           name?: string
           pending_access?: boolean
           phone?: string | null
+          removed?: boolean
           shift_weekday?: number | null
           usual_shift?: string | null
         }
@@ -261,6 +263,7 @@ export type Database = {
           name?: string
           pending_access?: boolean
           phone?: string | null
+          removed?: boolean
           shift_weekday?: number | null
           usual_shift?: string | null
         }
