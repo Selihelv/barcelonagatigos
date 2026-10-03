@@ -413,6 +413,18 @@ function AdminVolunteers() {
   const roles = useQuery({ queryKey: ["roles"], queryFn: () => fetchRoles() });
   const [edit, setEdit] = useState<Profile | null>(null);
   const [creating, setCreating] = useState(false);
+  const qc = useQueryClient();
+  const reactivate = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("profiles").update({ active: true }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Voluntario reactivado");
+      qc.invalidateQueries({ queryKey: ["profiles"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
   const roleOf = (id: string) => (roles.data ?? []).find((r) => r.user_id === id && r.role === "admin") ? "admin" : "volunteer";
   const cols = (id: string) =>
     (memberships.data ?? []).filter((m) => m.user_id === id).map((m) => colonies.data?.find((c) => c.id === m.colony_id)?.name).filter(Boolean);
@@ -425,7 +437,7 @@ function AdminVolunteers() {
       <div className="mt-4 space-y-3">
         <p className="text-sm font-semibold text-muted-foreground">Voluntarios de {colony.name}</p>
         {(profiles.data ?? []).filter((p) => !p.deleted_at && (memberships.data ?? []).some((m) => m.user_id === p.id && m.colony_id === colony.id)).map((p) => (
-          <button key={p.id} onClick={() => setEdit(p)} className={cn("card-soft block w-full p-4 text-left", !p.active && "opacity-60")}>
+          <div key={p.id} role="button" tabIndex={0} onClick={() => setEdit(p)} onKeyDown={(e) => e.key === "Enter" && setEdit(p)} className={cn("card-soft block w-full cursor-pointer p-4 text-left", !p.active && "opacity-60")}>
             <div className="flex items-center justify-between gap-2">
               <p className="font-display text-lg font-semibold">{p.name}</p>
               <span className={cn("rounded-md px-2 py-0.5 text-xs font-bold", roleOf(p.id) === "admin" ? "bg-primary/15 text-primary" : "bg-secondary")}>
@@ -434,7 +446,18 @@ function AdminVolunteers() {
             </div>
             <p className="text-sm text-muted-foreground">{p.pending_access ? "Sin acceso a la aplicación" : p.email}{!p.active && " · Inactivo"}</p>
             <p className="text-sm font-semibold">{cols(p.id).join(", ") || "Sin colonia"}</p>
-          </button>
+            {!p.active && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="mt-2"
+                disabled={reactivate.isPending}
+                onClick={(e) => { e.stopPropagation(); reactivate.mutate(p.id); }}
+              >
+                Reactivar voluntario
+              </Button>
+            )}
+          </div>
         ))}
       </div>
       {edit && (
