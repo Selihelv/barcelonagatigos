@@ -69,7 +69,25 @@ function Today() {
       );
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["daily", colony.id, today] }),
+    onMutate: ({ taskId, done, date }) => {
+      // Optimistic: show the change instantly, even without coverage.
+      qc.setQueryData(["daily", colony.id, today], (old: typeof daily.data) => {
+        const rest = (old ?? []).filter((d) => !(d.task_id === taskId && d.date === date));
+        return [
+          ...rest,
+          {
+            id: `local-${taskId}-${date}`,
+            colony_id: colony.id,
+            task_id: taskId,
+            date,
+            completed: done,
+            completed_by: done ? userId : null,
+            completed_at: done ? new Date().toISOString() : null,
+          } as NonNullable<typeof daily.data>[number],
+        ];
+      });
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ["daily", colony.id, today] }),
     onError: (e: Error) => toast.error(e.message),
   });
 
