@@ -62,7 +62,9 @@ export function ShiftCalendar() {
   const shifts = useShiftsRange(colony.id, isoDate(gridStart), isoDate(gridEnd));
   const byDay = new Map<string, typeof shifts.data>();
   const isHidden = useIsHidden();
-  (shifts.data ?? []).filter((s) => !isHidden(s.volunteer_id)).forEach((s) => byDay.set(s.date, [...(byDay.get(s.date) ?? []), s]));
+  (shifts.data ?? [])
+    .filter((s) => s.status !== "cancelled" && !isHidden(s.volunteer_id) && !isHidden(s.original_volunteer_id) && !isHidden(s.replacement_volunteer_id))
+    .forEach((s) => byDay.set(s.date, [...(byDay.get(s.date) ?? []), s]));
   const days = eachDayOfInterval({ start: gridStart, end: gridEnd });
   const today = isoDate();
   const dayShifts = byDay.get(selected) ?? [];

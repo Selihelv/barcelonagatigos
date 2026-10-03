@@ -49,7 +49,9 @@ function Shifts() {
   });
 
   const all = shifts.data ?? [];
-  const changeRequests = all.filter((s) => s.status === "needs_replacement");
+  const changeRequests = all.filter(
+    (s) => s.status === "needs_replacement" && !isHidden(s.volunteer_id) && !isHidden(s.original_volunteer_id),
+  );
 
   return (
     <>

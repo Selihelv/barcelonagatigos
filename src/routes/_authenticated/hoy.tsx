@@ -85,7 +85,9 @@ function Today() {
   });
 
   const isHidden = useIsHidden();
-  const todayShifts = (shifts.data ?? []).filter((s) => s.status !== "cancelled" && !isHidden(s.volunteer_id));
+  const todayShifts = (shifts.data ?? []).filter(
+    (s) => s.status !== "cancelled" && !isHidden(s.volunteer_id) && !isHidden(s.original_volunteer_id) && !isHidden(s.replacement_volunteer_id),
+  );
   const activeTasks = (tasks.data ?? []).filter((t) => t.active && t.frequency !== "monthly");
   const monthlyTasks = (tasks.data ?? []).filter((t) => t.active && t.frequency === "monthly");
   const doneMap = new Map((daily.data ?? []).filter((d) => d.date === today).map((d) => [d.task_id, d]));
