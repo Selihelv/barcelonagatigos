@@ -17,3 +17,5 @@
 - Selected colony is stored per device in localStorage (`src/lib/colony-store.ts`); pages read it through `useShell()` from `AppShell`.
 - Incident photos live in the private `incident-photos` bucket under `<colony_id>/...` and are shown via signed URLs.
 - Volunteers may exist as pending profiles without authentication; activation is an admin server operation that creates access and transfers future assignments while preserving historical references.
+
+- Offline support uses vite-plugin-pwa (generateSW, /sw.js) registered only via src/lib/pwa.ts guards, plus a persisted React Query cache; offline writes rely on paused mutations — keeps preview safe and avoids a custom sync layer.
