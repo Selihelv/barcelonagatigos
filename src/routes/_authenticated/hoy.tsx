@@ -88,7 +88,10 @@ function Today() {
         ];
       });
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: ["daily", colony.id, today] }),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["daily", colony.id, today] });
+      qc.invalidateQueries({ queryKey: ["day_progress", colony.id] });
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 

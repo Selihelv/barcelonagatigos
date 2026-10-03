@@ -28,7 +28,7 @@ export function ShiftCard({
   shift: Shift;
   showDate?: boolean;
   showCalendarReplacement?: boolean;
-  visit?: "completed" | "present";
+  visit?: "completed" | "present" | undefined;
   action?: ReactNode;
 }) {
   const name = useProfileMap();
