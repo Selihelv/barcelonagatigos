@@ -71,6 +71,13 @@
       "when": 1791041274137,
       "tag": "0009_pending_volunteer_access",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1791042295574,
+      "tag": "0010_uncover_and_task_rules",
+      "breakpoints": true
     }
   ]
 }

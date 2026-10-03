@@ -505,6 +505,7 @@ export type Database = {
         Returns: boolean
       }
       is_member: { Args: { _colony_id: string }; Returns: boolean }
+      is_on_shift_today: { Args: { _colony_id: string }; Returns: boolean }
       mark_arrived: { Args: { _shift_id: string }; Returns: undefined }
       request_replacement: { Args: { _shift_id: string }; Returns: undefined }
       set_my_shift_weekday: {
@@ -512,6 +513,7 @@ export type Database = {
         Returns: undefined
       }
       shares_colony: { Args: { _other: string }; Returns: boolean }
+      uncover_shift: { Args: { _shift_id: string }; Returns: undefined }
     }
     Enums: {
       app_role: "admin" | "volunteer"
