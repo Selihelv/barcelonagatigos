@@ -439,6 +439,10 @@ export type Database = {
       }
       is_member: { Args: { _colony_id: string }; Returns: boolean }
       request_replacement: { Args: { _shift_id: string }; Returns: undefined }
+      set_my_shift_weekday: {
+        Args: { _colony_id: string; _weekday: number }
+        Returns: undefined
+      }
       shares_colony: { Args: { _other: string }; Returns: boolean }
     }
     Enums: {
