@@ -8,6 +8,13 @@
       "when": 1791032569300,
       "tag": "0000_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1791034791290,
+      "tag": "0001_fullday_shifts_weekday_colony_details",
+      "breakpoints": true
     }
   ]
 }

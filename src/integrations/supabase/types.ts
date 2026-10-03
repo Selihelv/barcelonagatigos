@@ -17,6 +17,8 @@ export type Database = {
       colonies: {
         Row: {
           active: boolean
+          address: string | null
+          cat_count: number | null
           created_at: string
           description: string | null
           id: string
@@ -24,6 +26,8 @@ export type Database = {
         }
         Insert: {
           active?: boolean
+          address?: string | null
+          cat_count?: number | null
           created_at?: string
           description?: string | null
           id?: string
@@ -31,6 +35,8 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          address?: string | null
+          cat_count?: number | null
           created_at?: string
           description?: string | null
           id?: string
@@ -166,6 +172,7 @@ export type Database = {
           id: string
           name: string
           phone: string | null
+          shift_weekday: number | null
           usual_shift: string | null
         }
         Insert: {
@@ -176,6 +183,7 @@ export type Database = {
           id: string
           name?: string
           phone?: string | null
+          shift_weekday?: number | null
           usual_shift?: string | null
         }
         Update: {
@@ -186,6 +194,7 @@ export type Database = {
           id?: string
           name?: string
           phone?: string | null
+          shift_weekday?: number | null
           usual_shift?: string | null
         }
         Relationships: []
@@ -269,11 +278,11 @@ export type Database = {
           colony_id: string
           created_at?: string
           date: string
-          end_time: string
+          end_time?: string
           id?: string
           original_volunteer_id?: string | null
           replacement_volunteer_id?: string | null
-          start_time: string
+          start_time?: string
           status?: Database["public"]["Enums"]["shift_status"]
           volunteer_id?: string | null
         }
