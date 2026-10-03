@@ -18,6 +18,7 @@ import {
   type Enums,
 } from "@/lib/labels";
 import { cn } from "@/lib/utils";
+import { toastWithWhatsApp, waMessages } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -93,6 +94,7 @@ export function ReportIncidentDialog({
   userId: string;
 }) {
   const qc = useQueryClient();
+  const nameOf = useProfileMap();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<Enums["incident_category"]>("sick_injured");
@@ -121,7 +123,10 @@ export function ReportIncidentDialog({
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Incidencia reportada. ¡Gracias!");
+      if (priority === "urgent" || priority === "important") {
+        const colonyName = (qc.getQueryData<{ id: string; name: string }[]>(["colonies"]) ?? []).find?.((c) => c.id === colonyId)?.name ?? "la colonia";
+        toastWithWhatsApp("Incidencia reportada. ¡Gracias!", waMessages.incident(colonyName, title.trim(), description.trim(), nameOf(userId)), "🚨 Compartir alerta");
+      } else toast.success("Incidencia reportada. ¡Gracias!");
       qc.invalidateQueries({ queryKey: ["incidents", colonyId] });
       setTitle("");
       setDescription("");

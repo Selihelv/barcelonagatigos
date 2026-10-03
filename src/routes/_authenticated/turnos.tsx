@@ -7,7 +7,8 @@ import { AppShell, Empty, SectionTitle, useShell } from "@/components/AppShell";
 import { ShiftCard } from "@/components/shifts";
 import { ShiftCalendar } from "@/components/ShiftCalendar";
 import { Button } from "@/components/ui/button";
-import { useIsHidden, useShiftsRange } from "@/lib/queries";
+import { useIsHidden, useProfileMap, useShiftsRange } from "@/lib/queries";
+import { findShift, toastWithWhatsApp, waMessages } from "@/lib/whatsapp";
 import { isoDate } from "@/lib/labels";
 
 export const Route = createFileRoute("/_authenticated/turnos")({
@@ -29,6 +30,7 @@ export const Route = createFileRoute("/_authenticated/turnos")({
 function Shifts() {
   const { colony, userId } = useShell();
   const isHidden = useIsHidden();
+  const nameOf = useProfileMap();
   const qc = useQueryClient();
   const today = isoDate();
   const shifts = useShiftsRange(colony.id, today, isoDate(addDays(new Date(), 120)));
@@ -42,8 +44,10 @@ function Shifts() {
       const { error } = await supabase.rpc("cover_shift", { _shift_id: id });
       if (error) throw error;
     },
-    onSuccess: () => {
-      toast.success("¡Gracias! El turno es tuyo.");
+    onSuccess: (_, id) => {
+      const s = findShift(qc, colony.id, id);
+      if (s) toastWithWhatsApp("¡Gracias! El turno es tuyo.", waMessages.covered(colony.name, s.date, nameOf(userId), nameOf(s.original_volunteer_id ?? s.volunteer_id)), "📲 Compartir en el grupo");
+      else toast.success("¡Gracias! El turno es tuyo.");
       refresh();
     },
     onError: (e: Error) => toast.error(e.message),

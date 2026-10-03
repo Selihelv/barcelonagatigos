@@ -18,7 +18,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Empty, SectionTitle, useShell } from "@/components/AppShell";
 import { ShiftCard } from "@/components/shifts";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useColonyMembers, useIsHidden, useShiftsRange, type Shift } from "@/lib/queries";
+import { useColonyMembers, useIsHidden, useProfileMap, useShiftsRange, type Shift } from "@/lib/queries";
+import { findShift, toastWithWhatsApp, waMessages } from "@/lib/whatsapp";
 import { isoDate, parseIso } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
@@ -32,13 +33,16 @@ const DOT: Record<string, string> = {
 export function ShiftCalendar() {
   const { colony, userId, isAdmin } = useShell();
   const qc = useQueryClient();
+  const nameOf = useProfileMap();
   const request = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.rpc("request_replacement", { _shift_id: id });
       if (error) throw error;
     },
-    onSuccess: () => {
-      toast.success("Solicitud de sustitución enviada");
+    onSuccess: (_, id) => {
+      const s = findShift(qc, colony.id, id);
+      if (s) toastWithWhatsApp("Solicitud de sustitución enviada", waMessages.replacement(colony.name, s.date, nameOf(s.volunteer_id)));
+      else toast.success("Solicitud de sustitución enviada");
       qc.invalidateQueries({ queryKey: ["shifts", colony.id] });
       qc.invalidateQueries({ queryKey: ["shift_changes", colony.id] });
     },
