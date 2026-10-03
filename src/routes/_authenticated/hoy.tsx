@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { useIncidents, useIsHidden, useProfileMap, useShiftsRange, useTasks, type Incident } from "@/lib/queries";
 import { PRIORITY_ORDER, isoDate } from "@/lib/labels";
 import { cn } from "@/lib/utils";
+import { toastWithWhatsApp, waMessages } from "@/lib/whatsapp";
 
 export const Route = createFileRoute("/_authenticated/hoy")({
   head: () => ({
@@ -104,7 +105,8 @@ function Today() {
       if (!onlineManager.isOnline()) toast("Sin cobertura: tu llegada se enviará al recuperar señal.");
     },
     onSuccess: () => {
-      toast.success("¡Gracias! Los demás ya saben que estás en la colonia.");
+      const time = new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+      toastWithWhatsApp("¡Gracias! Los demás ya saben que estás en la colonia.", waMessages.arrived(colony.name, name(userId), time), "📲 Avisar de mi llegada");
       qc.invalidateQueries({ queryKey: ["shifts", colony.id] });
     },
     onError: (e: Error) => toast.error(e.message),
