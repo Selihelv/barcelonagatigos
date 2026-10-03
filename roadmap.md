@@ -1,6 +1,5 @@
-# Roadmap
-
-- [x] Separar tareas diarias y mensuales en Administración.
-- [x] Destacar en Hoy el turno que busca sustituto.
-- [x] Simplificar Turnos al calendario, detalle diario y solicitudes pendientes.
-- [x] Verificar las vistas y los errores de ejecución.
+- [ ] Permitir crear voluntarios sin email y activar su acceso más tarde.
+- [ ] Añadir bienvenida personalizada por colonia.
+- [ ] Reordenar y compactar tareas completadas en Hoy.
+- [ ] Mostrar tres estados claros para el turno de hoy.
+- [ ] Verificar flujos y vistas.
