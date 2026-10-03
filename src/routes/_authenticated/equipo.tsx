@@ -43,8 +43,8 @@ function Team() {
       <div className="card-soft shadow-chunky p-4">
         <p className="text-sm font-semibold text-muted-foreground">Voluntarios en {colony.name}</p>
         <p className="font-display text-3xl font-semibold">{list.length}</p>
-        {colony.whatsapp_group && /^https:\/\//.test(colony.whatsapp_group) && (
-          <a href={colony.whatsapp_group} target="_blank" rel="noreferrer"
+        {colony.whatsapp_group && /^(https?:\/\/)?(chat\.whatsapp\.com|wa\.me)\//i.test(colony.whatsapp_group.trim()) && (
+          <a href={colony.whatsapp_group.trim().replace(/^(?!https?:\/\/)/i, "https://")} target="_blank" rel="noopener noreferrer"
             className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-mint font-display font-semibold text-mint-foreground">
             <MessageCircle className="size-5" /> Escribir al grupo de WhatsApp
           </a>
