@@ -75,23 +75,20 @@ function Shifts() {
 
   const all = shifts.data ?? [];
   const mine = all.filter((s) => s.volunteer_id === userId && (s.status === "scheduled" || s.status === "covered"));
-  const needed = all.filter((s) => s.status === "needs_replacement");
+  const changeRequests = all.filter(
+    (s) => s.status === "needs_replacement" || (s.status === "covered" && !!s.original_volunteer_id),
+  );
 
   return (
     <>
-      <div className="card-soft shadow-chunky p-4">
-        <p className="text-sm font-semibold text-muted-foreground">Próximos turnos tuyos</p>
-        <p className="font-display text-3xl font-semibold">{mine.length}</p>
-      </div>
-
       <SectionTitle
-        right={needed.length > 0 ? <span className="rounded-full bg-tomato px-3 py-1 font-display text-sm font-semibold text-primary-foreground">{needed.length}</span> : undefined}
+        right={changeRequests.length > 0 ? <span className="rounded-full bg-tomato px-3 py-1 font-display text-sm font-semibold text-primary-foreground">{changeRequests.length}</span> : undefined}
       >
-        Necesitan sustituto
+        Solicitudes de cambio
       </SectionTitle>
       <div className="space-y-3">
-        {needed.length === 0 && <Empty>Ningún turno pendiente de cubrir.</Empty>}
-        {needed.map((s) => {
+        {changeRequests.length === 0 && <Empty>No hay solicitudes de cambio.</Empty>}
+        {changeRequests.map((s) => {
           const isMine = (s.original_volunteer_id ?? s.volunteer_id) === userId;
           return (
             <ShiftCard
@@ -99,7 +96,7 @@ function Shifts() {
               shift={s}
               showDate
               action={
-                isMine ? (
+                s.status === "covered" ? undefined : isMine ? (
                   <p className="text-sm font-semibold text-muted-foreground">Esperando a que alguien se ofrezca…</p>
                 ) : (
                   <Button variant="mint" size="lg" className="w-full" disabled={cover.isPending} onClick={() => cover.mutate(s.id)}>

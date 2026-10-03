@@ -107,7 +107,7 @@ function Calendar() {
       <div className="space-y-3">
         {dayShifts.length === 0 && <Empty>No hay turnos este día.</Empty>}
         {dayShifts.map((s) => (
-          <ShiftCard key={s.id} shift={s} />
+          <ShiftCard key={s.id} shift={s} showCalendarReplacement />
         ))}
       </div>
     </>
