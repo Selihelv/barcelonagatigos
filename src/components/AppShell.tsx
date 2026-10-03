@@ -80,14 +80,23 @@ const TABS = [
   { to: "/equipo", label: "Equipo", icon: Users },
 ] as const;
 
+function greetingFor(name: string) {
+  const h = new Date().getHours();
+  const first = name.trim().split(/\s+/)[0] ?? "";
+  const g = h >= 6 && h < 14 ? "¡Buenos días" : h >= 14 && h < 21 ? "¡Buenas tardes" : "¡Buenas noches";
+  return `${g}${first ? `, ${first}` : ""}! 🐾`;
+}
+
 export function AppShell({
   eyebrow,
   children,
   hideTabs,
+  greet,
 }: {
   eyebrow?: string;
   children: ReactNode;
   hideTabs?: boolean;
+  greet?: boolean;
 }) {
   const me = useMe();
   const colonies = useColonies();
@@ -214,6 +223,9 @@ export function AppShell({
               </span>
             )}
           </button>
+          {greet && (
+            <p className="mt-2 font-display text-lg font-semibold">{greetingFor(profile.name)}</p>
+          )}
           {current.welcome_message && (
             <p className="mt-2 max-w-md text-sm font-semibold text-primary-foreground/85">{current.welcome_message}</p>
           )}
