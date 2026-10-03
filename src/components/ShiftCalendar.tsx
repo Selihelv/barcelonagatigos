@@ -1,4 +1,8 @@
 import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
 import {
   addMonths,
   eachDayOfInterval,
@@ -25,7 +29,20 @@ const DOT: Record<string, string> = {
 };
 
 export function ShiftCalendar() {
-  const { colony } = useShell();
+  const { colony, userId } = useShell();
+  const qc = useQueryClient();
+  const request = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc("request_replacement", { _shift_id: id });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Solicitud de sustitución enviada");
+      qc.invalidateQueries({ queryKey: ["shifts", colony.id] });
+      qc.invalidateQueries({ queryKey: ["shift_changes", colony.id] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [selected, setSelected] = useState(isoDate());
   const gridStart = startOfWeek(month, { weekStartsOn: 1 });
@@ -90,7 +107,18 @@ export function ShiftCalendar() {
       <div className="space-y-3">
         {dayShifts.length === 0 && <Empty>No hay turnos este día.</Empty>}
         {dayShifts.map((s) => (
-          <ShiftCard key={s.id} shift={s} showCalendarReplacement />
+          <ShiftCard
+            key={s.id}
+            shift={s}
+            showCalendarReplacement
+            action={
+              s.volunteer_id === userId && s.date >= today && (s.status === "scheduled" || s.status === "covered") ? (
+                <Button variant="report" size="lg" className="w-full" disabled={request.isPending} onClick={() => request.mutate(s.id)}>
+                  Pedir sustitución
+                </Button>
+              ) : undefined
+            }
+          />
         ))}
       </div>
     </>

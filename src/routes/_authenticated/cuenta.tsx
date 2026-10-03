@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { WEEKDAYS } from "@/lib/labels";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -80,11 +82,66 @@ function Account() {
         <Button size="xl" disabled={!name.trim() || save.isPending} onClick={() => save.mutate()}>Guardar</Button>
       </div>
 
+      <SectionTitle>Mi día de turno</SectionTitle>
+      <MyWeekdays userId={profile.id} />
+
       <SectionTitle>Contraseña</SectionTitle>
       <div className="card-soft space-y-3 p-4">
         <div className="space-y-1.5"><Label>Nueva contraseña (mín. 8)</Label><Input type="password" className={field} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
         <Button size="lg" variant="outline" className="w-full" disabled={password.length < 8 || changePw.isPending} onClick={() => changePw.mutate()}>Cambiar contraseña</Button>
       </div>
     </>
+  );
+}
+
+function MyWeekdays({ userId }: { userId: string }) {
+  const qc = useQueryClient();
+  const rows = useQuery({
+    queryKey: ["my_colonies", userId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("user_colonies")
+        .select("colony_id, shift_weekday, colonies(name)")
+        .eq("user_id", userId);
+      if (error) throw error;
+      return data;
+    },
+  });
+  const set = useMutation({
+    mutationFn: async ({ colonyId, v }: { colonyId: string; v: string }) => {
+      const { error } = await supabase.rpc("set_my_shift_weekday", {
+        _colony_id: colonyId,
+        _weekday: (v === "none" ? null : Number(v)) as number,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Día de turno actualizado");
+      qc.invalidateQueries();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const list = rows.data ?? [];
+  return (
+    <div className="card-soft space-y-3 p-4">
+      {list.length === 0 && <p className="text-sm text-muted-foreground">No estás en ninguna colonia.</p>}
+      {list.map((r) => (
+        <div key={r.colony_id} className="space-y-1.5">
+          <Label>{r.colonies?.name ?? "Colonia"}</Label>
+          <Select
+            value={r.shift_weekday == null ? "none" : String(r.shift_weekday)}
+            onValueChange={(v) => set.mutate({ colonyId: r.colony_id, v })}
+            disabled={set.isPending}
+          >
+            <SelectTrigger className={field}><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">Sin día fijo</SelectItem>
+              {WEEKDAYS.map((d, i) => <SelectItem key={d} value={String(i)}>{d}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+      ))}
+      <p className="text-xs text-muted-foreground">Al cambiar el día, tus turnos futuros se mueven a ese día cada semana.</p>
+    </div>
   );
 }

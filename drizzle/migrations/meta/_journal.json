@@ -29,6 +29,13 @@
       "when": 1791037699298,
       "tag": "0003_monthly_tasks_deleted_users",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1791039202683,
+      "tag": "0004_set_my_shift_weekday",
+      "breakpoints": true
     }
   ]
 }
