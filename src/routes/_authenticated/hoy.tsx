@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { onlineManager, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Cat, Check, CircleAlert, MapPin, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -69,7 +69,25 @@ function Today() {
       );
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["daily", colony.id, today] }),
+    onMutate: ({ taskId, done, date }) => {
+      // Optimistic: show the change instantly, even without coverage.
+      qc.setQueryData(["daily", colony.id, today], (old: typeof daily.data) => {
+        const rest = (old ?? []).filter((d) => !(d.task_id === taskId && d.date === date));
+        return [
+          ...rest,
+          {
+            id: `local-${taskId}-${date}`,
+            colony_id: colony.id,
+            task_id: taskId,
+            date,
+            completed: done,
+            completed_by: done ? userId : null,
+            completed_at: done ? new Date().toISOString() : null,
+          } as NonNullable<typeof daily.data>[number],
+        ];
+      });
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ["daily", colony.id, today] }),
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -77,6 +95,9 @@ function Today() {
     mutationFn: async (id: string) => {
       const { error } = await supabase.rpc("mark_arrived", { _shift_id: id });
       if (error) throw error;
+    },
+    onMutate: () => {
+      if (!onlineManager.isOnline()) toast("Sin cobertura: tu llegada se enviará al recuperar señal.");
     },
     onSuccess: () => {
       toast.success("¡Gracias! Los demás ya saben que estás en la colonia.");
