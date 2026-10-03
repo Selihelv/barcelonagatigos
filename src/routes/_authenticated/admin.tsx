@@ -156,7 +156,7 @@ function AdminShifts() {
     <>
       <div className="mt-4 flex items-center justify-between">
         <p className="text-sm text-muted-foreground">Colonia: <b>{colony.name}</b></p>
-        <Button onClick={() => setEdit({ date: isoDate() })}>
+        <Button onClick={() => setEdit({})}>
           <Plus /> Nuevo turno
         </Button>
       </div>
@@ -195,7 +195,7 @@ function ShiftDialog({ shift, onClose }: { shift: Partial<Shift>; onClose: () =>
   const members = useColonyMembers(colony.id);
   const [date, setDate] = useState(shift.date ?? isoDate());
   const [vol, setVol] = useState(shift.volunteer_id ?? "none");
-  const [repeat, setRepeat] = useState(1);
+  const [day, setDay] = useState("none");
   const onError = useErr();
   const done = () => {
     qc.invalidateQueries({ queryKey: ["shifts", colony.id] });
@@ -214,9 +214,14 @@ function ShiftDialog({ shift, onClose }: { shift: Partial<Shift>; onClose: () =>
         const { error } = await supabase.from("shifts").update(patch).eq("id", shift.id);
         if (error) throw error;
       } else {
-        const rows = Array.from({ length: repeat }, (_, i) => ({
+        if (day === "none") throw new Error("Elige un día de la semana");
+        const weekday = Number(day);
+        const start = new Date();
+        const offset = (weekday - ((start.getDay() + 6) % 7) + 7) % 7;
+        const first = addDays(start, offset);
+        const rows = Array.from({ length: 26 }, (_, i) => ({
           colony_id: colony.id,
-          date: isoDate(addDays(new Date(date + "T00:00"), i * 7)),
+          date: isoDate(addDays(first, i * 7)),
           volunteer_id,
           original_volunteer_id: volunteer_id,
         }));
@@ -249,7 +254,15 @@ function ShiftDialog({ shift, onClose }: { shift: Partial<Shift>; onClose: () =>
       <DialogContent className="bg-background">
         <DialogHeader><DialogTitle className="font-display text-2xl">{shift.id ? "Editar turno" : "Nuevo turno"}</DialogTitle></DialogHeader>
         <div className="space-y-3">
-          <div className="space-y-1.5"><Label>Fecha</Label><Input type="date" className={field} value={date} onChange={(e) => setDate(e.target.value)} /></div>
+          {shift.id ? (
+            <div className="space-y-1.5"><Label>Fecha</Label><Input type="date" className={field} value={date} onChange={(e) => setDate(e.target.value)} /></div>
+          ) : (
+            <div className="space-y-1.5">
+              <Label>Día de la semana</Label>
+              <WeekdaySelect value={day} onChange={setDay} />
+              <p className="text-sm text-muted-foreground">Se creará el turno ese día cada semana durante los próximos 6 meses. Varios voluntarios pueden tener el mismo día.</p>
+            </div>
+          )}
           <div className="space-y-1.5">
             <Label>Voluntario</Label>
             <Select value={vol} onValueChange={setVol}>
@@ -260,12 +273,6 @@ function ShiftDialog({ shift, onClose }: { shift: Partial<Shift>; onClose: () =>
               </SelectContent>
             </Select>
           </div>
-          {!shift.id && (
-            <div className="space-y-1.5">
-              <Label>Repetir cada semana (nº de semanas)</Label>
-              <Input type="number" min={1} max={26} className={field} value={repeat} onChange={(e) => setRepeat(Math.max(1, Math.min(26, Number(e.target.value) || 1)))} />
-            </div>
-          )}
           <Button size="xl" onClick={() => save.mutate()} disabled={save.isPending}>Guardar</Button>
           {shift.id && (
             <div className="grid grid-cols-2 gap-2">
