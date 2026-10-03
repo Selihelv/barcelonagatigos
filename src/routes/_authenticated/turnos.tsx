@@ -7,7 +7,7 @@ import { AppShell, Empty, SectionTitle, useShell } from "@/components/AppShell";
 import { ShiftCard } from "@/components/shifts";
 import { ShiftCalendar } from "@/components/ShiftCalendar";
 import { Button } from "@/components/ui/button";
-import { useShiftsRange } from "@/lib/queries";
+import { useIsHidden, useShiftsRange } from "@/lib/queries";
 import { isoDate } from "@/lib/labels";
 
 export const Route = createFileRoute("/_authenticated/turnos")({
@@ -28,6 +28,7 @@ export const Route = createFileRoute("/_authenticated/turnos")({
 
 function Shifts() {
   const { colony, userId } = useShell();
+  const isHidden = useIsHidden();
   const qc = useQueryClient();
   const today = isoDate();
   const shifts = useShiftsRange(colony.id, today, isoDate(addDays(new Date(), 120)));
@@ -49,7 +50,9 @@ function Shifts() {
   });
 
   const all = shifts.data ?? [];
-  const changeRequests = all.filter((s) => s.status === "needs_replacement");
+  const changeRequests = all.filter(
+    (s) => s.status === "needs_replacement" && !isHidden(s.volunteer_id) && !isHidden(s.original_volunteer_id),
+  );
 
   return (
     <>
