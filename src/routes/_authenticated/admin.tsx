@@ -156,7 +156,7 @@ function AdminShifts() {
     <>
       <div className="mt-4 flex items-center justify-between">
         <p className="text-sm text-muted-foreground">Colonia: <b>{colony.name}</b></p>
-        <Button onClick={() => setEdit({ date: isoDate() })}>
+        <Button onClick={() => setEdit({})}>
           <Plus /> Nuevo turno
         </Button>
       </div>
@@ -195,7 +195,7 @@ function ShiftDialog({ shift, onClose }: { shift: Partial<Shift>; onClose: () =>
   const members = useColonyMembers(colony.id);
   const [date, setDate] = useState(shift.date ?? isoDate());
   const [vol, setVol] = useState(shift.volunteer_id ?? "none");
-  const [repeat, setRepeat] = useState(1);
+  const [day, setDay] = useState("none");
   const onError = useErr();
   const done = () => {
     qc.invalidateQueries({ queryKey: ["shifts", colony.id] });
@@ -214,9 +214,14 @@ function ShiftDialog({ shift, onClose }: { shift: Partial<Shift>; onClose: () =>
         const { error } = await supabase.from("shifts").update(patch).eq("id", shift.id);
         if (error) throw error;
       } else {
-        const rows = Array.from({ length: repeat }, (_, i) => ({
+        if (day === "none") throw new Error("Elige un día de la semana");
+        const weekday = Number(day);
+        const start = new Date();
+        const offset = (weekday - ((start.getDay() + 6) % 7) + 7) % 7;
+        const first = addDays(start, offset);
+        const rows = Array.from({ length: 26 }, (_, i) => ({
           colony_id: colony.id,
-          date: isoDate(addDays(new Date(date + "T00:00"), i * 7)),
+          date: isoDate(addDays(first, i * 7)),
           volunteer_id,
           original_volunteer_id: volunteer_id,
         }));
@@ -249,7 +254,15 @@ function ShiftDialog({ shift, onClose }: { shift: Partial<Shift>; onClose: () =>
       <DialogContent className="bg-background">
         <DialogHeader><DialogTitle className="font-display text-2xl">{shift.id ? "Editar turno" : "Nuevo turno"}</DialogTitle></DialogHeader>
         <div className="space-y-3">
-          <div className="space-y-1.5"><Label>Fecha</Label><Input type="date" className={field} value={date} onChange={(e) => setDate(e.target.value)} /></div>
+          {shift.id ? (
+            <div className="space-y-1.5"><Label>Fecha</Label><Input type="date" className={field} value={date} onChange={(e) => setDate(e.target.value)} /></div>
+          ) : (
+            <div className="space-y-1.5">
+              <Label>Día de la semana</Label>
+              <WeekdaySelect value={day} onChange={setDay} />
+              <p className="text-sm text-muted-foreground">Se creará el turno ese día cada semana durante los próximos 6 meses. Varios voluntarios pueden tener el mismo día.</p>
+            </div>
+          )}
           <div className="space-y-1.5">
             <Label>Voluntario</Label>
             <Select value={vol} onValueChange={setVol}>
@@ -260,12 +273,6 @@ function ShiftDialog({ shift, onClose }: { shift: Partial<Shift>; onClose: () =>
               </SelectContent>
             </Select>
           </div>
-          {!shift.id && (
-            <div className="space-y-1.5">
-              <Label>Repetir cada semana (nº de semanas)</Label>
-              <Input type="number" min={1} max={26} className={field} value={repeat} onChange={(e) => setRepeat(Math.max(1, Math.min(26, Number(e.target.value) || 1)))} />
-            </div>
-          )}
           <Button size="xl" onClick={() => save.mutate()} disabled={save.isPending}>Guardar</Button>
           {shift.id && (
             <div className="grid grid-cols-2 gap-2">
@@ -400,7 +407,9 @@ function AdminVolunteers() {
         <VolunteerDialog
           profile={edit}
           role={roleOf(edit.id)}
-          colonyIds={(memberships.data ?? []).filter((m) => m.user_id === edit.id).map((m) => m.colony_id)}
+          colonyDays={(memberships.data ?? [])
+            .filter((m) => m.user_id === edit.id)
+            .map((m) => ({ colony_id: m.colony_id, weekday: m.shift_weekday == null ? "none" : String(m.shift_weekday) }))}
           onClose={() => setEdit(null)}
         />
       )}
@@ -409,23 +418,26 @@ function AdminVolunteers() {
   );
 }
 
-/** Replace future scheduled shifts of a volunteer with a weekly full-day shift (next 26 weeks). */
-async function scheduleWeekly(userId: string, weekday: number | null, colonyIds: string[]) {
+type ColonyDay = { colony_id: string; weekday: string };
+
+/** Replace future scheduled shifts of a volunteer with weekly full-day shifts per colony (next 26 weeks). */
+async function scheduleWeekly(userId: string, assignments: ColonyDay[]) {
   const today = isoDate();
-  const { error: de } = await supabase.from("shifts").delete()
-    .eq("volunteer_id", userId).eq("status", "scheduled").gte("date", today);
-  if (de) throw de;
-  if (weekday == null || !colonyIds.length) return;
-  const start = new Date();
-  const offset = (weekday - ((start.getDay() + 6) % 7) + 7) % 7;
-  const first = addDays(start, offset);
-  const rows = colonyIds.flatMap((colony_id) =>
-    Array.from({ length: 26 }, (_, i) => ({
-      colony_id, date: isoDate(addDays(first, i * 7)), volunteer_id: userId, original_volunteer_id: userId,
-    })),
-  );
-  const { error } = await supabase.from("shifts").insert(rows);
-  if (error) throw error;
+  for (const a of assignments) {
+    const { error: de } = await supabase.from("shifts").delete()
+      .eq("volunteer_id", userId).eq("colony_id", a.colony_id).eq("status", "scheduled").gte("date", today);
+    if (de) throw de;
+    if (a.weekday === "none") continue;
+    const weekday = Number(a.weekday);
+    const start = new Date();
+    const offset = (weekday - ((start.getDay() + 6) % 7) + 7) % 7;
+    const first = addDays(start, offset);
+    const rows = Array.from({ length: 26 }, (_, i) => ({
+      colony_id: a.colony_id, date: isoDate(addDays(first, i * 7)), volunteer_id: userId, original_volunteer_id: userId,
+    }));
+    const { error } = await supabase.from("shifts").insert(rows);
+    if (error) throw error;
+  }
 }
 
 function WeekdaySelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
@@ -440,51 +452,72 @@ function WeekdaySelect({ value, onChange }: { value: string; onChange: (v: strin
   );
 }
 
-function ColonyChecks({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+function ColonyDayPicker({ value, onChange }: { value: ColonyDay[]; onChange: (v: ColonyDay[]) => void }) {
   const colonies = useColonies();
   return (
     <div className="space-y-2">
-      {(colonies.data ?? []).map((c) => (
-        <label key={c.id} className="flex items-center gap-3 rounded-xl bg-card p-3 font-semibold">
-          <Checkbox
-            checked={value.includes(c.id)}
-            onCheckedChange={(v) => onChange(v ? [...value, c.id] : value.filter((x) => x !== c.id))}
-          />
-          {c.name}
-        </label>
-      ))}
+      {(colonies.data ?? []).map((c) => {
+        const cur = value.find((v) => v.colony_id === c.id);
+        return (
+          <div key={c.id} className="rounded-xl bg-card p-3">
+            <label className="flex items-center gap-3 font-semibold">
+              <Checkbox
+                checked={!!cur}
+                onCheckedChange={(v) =>
+                  onChange(v ? [...value, { colony_id: c.id, weekday: "none" }] : value.filter((x) => x.colony_id !== c.id))
+                }
+              />
+              {c.name}
+            </label>
+            {cur && (
+              <div className="mt-2 space-y-1 pl-7">
+                <Label className="text-xs text-muted-foreground">Día de turno en esta colonia</Label>
+                <WeekdaySelect value={cur.weekday} onChange={(w) => onChange(value.map((x) => (x.colony_id === c.id ? { ...x, weekday: w } : x)))} />
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-function VolunteerDialog({ profile, role, colonyIds, onClose }: { profile: Profile; role: "admin" | "volunteer"; colonyIds: string[]; onClose: () => void }) {
+function VolunteerDialog({ profile, role, colonyDays, onClose }: { profile: Profile; role: "admin" | "volunteer"; colonyDays: ColonyDay[]; onClose: () => void }) {
   const qc = useQueryClient();
   const saveRole = useServerFn(setUserRole);
   const [name, setName] = useState(profile.name);
   const [phone, setPhone] = useState(profile.phone ?? "");
   const [bio, setBio] = useState(profile.bio ?? "");
-  const [day, setDay] = useState(profile.shift_weekday == null ? "none" : String(profile.shift_weekday));
   const [active, setActive] = useState(profile.active);
   const [r, setR] = useState(role);
-  const [cols, setCols] = useState(colonyIds);
+  const [cols, setCols] = useState<ColonyDay[]>(colonyDays);
   const save = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.from("profiles").update({
-        name: name.trim(), phone: phone.trim() || null, bio: bio.trim() || null, shift_weekday: day === "none" ? null : Number(day), active,
+        name: name.trim(), phone: phone.trim() || null, bio: bio.trim() || null, active,
       }).eq("id", profile.id);
       if (error) throw error;
-      const add = cols.filter((c) => !colonyIds.includes(c));
-      const remove = colonyIds.filter((c) => !cols.includes(c));
+      const before = new Map(colonyDays.map((c) => [c.colony_id, c.weekday]));
+      const after = new Set(cols.map((c) => c.colony_id));
+      const add = cols.filter((c) => !before.has(c.colony_id));
+      const remove = colonyDays.filter((c) => !after.has(c.colony_id));
+      const changed = cols.filter((c) => before.has(c.colony_id) && before.get(c.colony_id) !== c.weekday);
       if (add.length) {
-        const { error: e } = await supabase.from("user_colonies").insert(add.map((colony_id) => ({ user_id: profile.id, colony_id })));
+        const { error: e } = await supabase.from("user_colonies").insert(
+          add.map((c) => ({ user_id: profile.id, colony_id: c.colony_id, shift_weekday: c.weekday === "none" ? null : Number(c.weekday) })),
+        );
         if (e) throw e;
       }
       for (const c of remove) {
-        const { error: e } = await supabase.from("user_colonies").delete().eq("user_id", profile.id).eq("colony_id", c);
+        const { error: e } = await supabase.from("user_colonies").delete().eq("user_id", profile.id).eq("colony_id", c.colony_id);
         if (e) throw e;
       }
-      const newDay = day === "none" ? null : Number(day);
-      if (newDay !== profile.shift_weekday || add.length || remove.length) await scheduleWeekly(profile.id, newDay, cols);
+      for (const c of changed) {
+        const { error: e } = await supabase.from("user_colonies").update({ shift_weekday: c.weekday === "none" ? null : Number(c.weekday) })
+          .eq("user_id", profile.id).eq("colony_id", c.colony_id);
+        if (e) throw e;
+      }
+      if (add.length || remove.length || changed.length) await scheduleWeekly(profile.id, cols);
       if (r !== role) await saveRole({ data: { userId: profile.id, role: r } });
     },
     onSuccess: () => { toast.success("Guardado"); qc.invalidateQueries(); onClose(); },
@@ -498,7 +531,6 @@ function VolunteerDialog({ profile, role, colonyIds, onClose }: { profile: Profi
           <p className="text-sm text-muted-foreground">{profile.email}</p>
           <div className="space-y-1.5"><Label>Nombre</Label><Input className={field} value={name} onChange={(e) => setName(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>Teléfono</Label><Input className={field} value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label>Día de turno (cada semana)</Label><WeekdaySelect value={day} onChange={setDay} /></div>
           <div className="space-y-1.5"><Label>Información</Label><Textarea className="bg-card" value={bio} onChange={(e) => setBio(e.target.value)} /></div>
           <div className="space-y-1.5">
             <Label>Rol</Label>
@@ -510,7 +542,7 @@ function VolunteerDialog({ profile, role, colonyIds, onClose }: { profile: Profi
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5"><Label>Colonias</Label><ColonyChecks value={cols} onChange={setCols} /></div>
+          <div className="space-y-1.5"><Label>Colonias y día de turno</Label><ColonyDayPicker value={cols} onChange={setCols} /></div>
           <label className="flex items-center justify-between rounded-xl bg-card p-3 font-semibold">
             Cuenta activa <Switch checked={active} onCheckedChange={setActive} />
           </label>
@@ -528,16 +560,19 @@ function CreateVolunteerDialog({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<"admin" | "volunteer">("volunteer");
-  const [cols, setCols] = useState<string[]>([]);
+  const [cols, setCols] = useState<ColonyDay[]>([]);
   const [phone, setPhone] = useState("");
-  const [day, setDay] = useState("none");
   const m = useMutation({
     mutationFn: async () => {
-      const weekday = day === "none" ? null : Number(day);
-      const { id } = await create({ data: { name, email, password, role, colonyIds: cols } });
-      const { error } = await supabase.from("profiles").update({ phone: phone.trim() || null, shift_weekday: weekday }).eq("id", id);
+      const { id } = await create({
+        data: {
+          name, email, password, role,
+          colonies: cols.map((c) => ({ colony_id: c.colony_id, shift_weekday: c.weekday === "none" ? null : Number(c.weekday) })),
+        },
+      });
+      const { error } = await supabase.from("profiles").update({ phone: phone.trim() || null }).eq("id", id);
       if (error) throw error;
-      await scheduleWeekly(id, weekday, cols);
+      await scheduleWeekly(id, cols);
     },
     onSuccess: () => { toast.success("Voluntario creado. Comparte con él/ella su correo y contraseña."); qc.invalidateQueries(); onClose(); },
     onError: useErr(),
@@ -551,7 +586,6 @@ function CreateVolunteerDialog({ onClose }: { onClose: () => void }) {
           <div className="space-y-1.5"><Label>Correo</Label><Input type="email" className={field} value={email} onChange={(e) => setEmail(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>Contraseña inicial (mín. 8)</Label><Input className={field} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>Teléfono</Label><Input type="tel" className={field} value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label>Día de turno (cada semana)</Label><WeekdaySelect value={day} onChange={setDay} /></div>
           <div className="space-y-1.5">
             <Label>Rol</Label>
             <Select value={role} onValueChange={(v) => setRole(v as any)}>
@@ -562,7 +596,7 @@ function CreateVolunteerDialog({ onClose }: { onClose: () => void }) {
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5"><Label>Colonias</Label><ColonyChecks value={cols} onChange={setCols} /></div>
+          <div className="space-y-1.5"><Label>Colonias y día de turno</Label><ColonyDayPicker value={cols} onChange={setCols} /></div>
           <Button size="xl" disabled={m.isPending || !name || !email || password.length < 8} onClick={() => m.mutate()}>Crear</Button>
         </div>
       </DialogContent>
