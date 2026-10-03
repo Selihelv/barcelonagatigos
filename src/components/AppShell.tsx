@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useColonies, useMe, type Colony, type Profile } from "@/lib/queries";
 import { setSelectedColony, useSelectedColonyId } from "@/lib/colony-store";
 import { initials } from "@/lib/labels";
+import { NotificationsBell } from "@/components/NotificationsBell";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   DropdownMenu,
@@ -163,6 +164,7 @@ export function AppShell({
             <p className="text-sm font-semibold tracking-[0.12em] uppercase opacity-80">
               {eyebrow ?? today}
             </p>
+            <NotificationsBell userId={user.id} />
             <DropdownMenu>
               <DropdownMenuTrigger
                 aria-label="Mi cuenta"
