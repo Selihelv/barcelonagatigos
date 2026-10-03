@@ -97,6 +97,63 @@ export type Database = {
           },
         ]
       }
+      colony_inventory: {
+        Row: {
+          category: string
+          colony_id: string
+          created_at: string
+          id: string
+          min_quantity: number
+          name: string
+          notes: string | null
+          quantity: number
+          unit: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          category?: string
+          colony_id: string
+          created_at?: string
+          id?: string
+          min_quantity?: number
+          name: string
+          notes?: string | null
+          quantity?: number
+          unit?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          category?: string
+          colony_id?: string
+          created_at?: string
+          id?: string
+          min_quantity?: number
+          name?: string
+          notes?: string | null
+          quantity?: number
+          unit?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "colony_inventory_colony_id_fkey"
+            columns: ["colony_id"]
+            isOneToOne: false
+            referencedRelation: "colonies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "colony_inventory_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       colony_notes: {
         Row: {
           author_id: string | null
@@ -635,6 +692,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_manager: { Args: never; Returns: boolean }
       is_member: { Args: { _colony_id: string }; Returns: boolean }
       is_on_shift_today: { Args: { _colony_id: string }; Returns: boolean }
       mark_arrived: { Args: { _shift_id: string }; Returns: undefined }
