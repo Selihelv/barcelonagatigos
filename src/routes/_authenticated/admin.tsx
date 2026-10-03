@@ -78,14 +78,13 @@ function Admin() {
       </Link>
       <Tabs defaultValue="incidencias">
         <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 rounded-2xl bg-secondary p-1">
-          {["incidencias", "turnos", "tareas", "historial", "voluntarios", "colonias"].map((t) => (
+          {["incidencias", "tareas", "historial", "voluntarios", "colonias"].map((t) => (
             <TabsTrigger key={t} value={t} className="rounded-xl font-display capitalize data-[state=active]:bg-card">
               {t}
             </TabsTrigger>
           ))}
         </TabsList>
         <TabsContent value="incidencias"><AdminIncidents /></TabsContent>
-        <TabsContent value="turnos"><AdminShifts /></TabsContent>
         <TabsContent value="tareas"><AdminTasks /></TabsContent>
         <TabsContent value="historial"><AdminHistory /></TabsContent>
         <TabsContent value="voluntarios"><AdminVolunteers /></TabsContent>
