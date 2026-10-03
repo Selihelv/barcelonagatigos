@@ -34,7 +34,7 @@ import {
   type Shift,
   type Task,
 } from "@/lib/queries";
-import { createVolunteer, deleteUser, listRoles, setUserRole } from "@/lib/admin.functions";
+import { activateVolunteer, createVolunteer, deleteUser, listRoles, setUserRole } from "@/lib/admin.functions";
 import { CATEGORY_LABEL, CHANGE_LABEL, PRIORITY_LABEL, STATUS_LABEL, WEEKDAYS, isoDate } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
@@ -431,7 +431,7 @@ function AdminVolunteers() {
                 {roleOf(p.id) === "admin" ? "Admin" : "Voluntario"}
               </span>
             </div>
-            <p className="text-sm text-muted-foreground">{p.email}{!p.active && " · Inactivo"}</p>
+            <p className="text-sm text-muted-foreground">{p.pending_access ? "Sin acceso a la aplicación" : p.email}{!p.active && " · Inactivo"}</p>
             <p className="text-sm font-semibold">{cols(p.id).join(", ") || "Sin colonia"}</p>
           </button>
         ))}
@@ -518,6 +518,7 @@ function ColonyDayPicker({ value, onChange }: { value: ColonyDay[]; onChange: (v
 function VolunteerDialog({ profile, role, colonyDays, onClose }: { profile: Profile; role: "admin" | "volunteer"; colonyDays: ColonyDay[]; onClose: () => void }) {
   const qc = useQueryClient();
   const saveRole = useServerFn(setUserRole);
+  const activate = useServerFn(activateVolunteer);
   const [name, setName] = useState(profile.name);
   const [phone, setPhone] = useState(profile.phone ?? "");
   const [bio, setBio] = useState(profile.bio ?? "");
@@ -527,6 +528,8 @@ function VolunteerDialog({ profile, role, colonyDays, onClose }: { profile: Prof
   const { userId: meId } = useShell();
   const removeFn = useServerFn(deleteUser);
   const [confirmDel, setConfirmDel] = useState(false);
+  const [accessEmail, setAccessEmail] = useState("");
+  const [accessPassword, setAccessPassword] = useState("");
   const del = useMutation({
     mutationFn: () => removeFn({ data: { userId: profile.id } }),
     onSuccess: () => { toast.success("Usuario eliminado"); qc.invalidateQueries(); onClose(); },
@@ -564,12 +567,17 @@ function VolunteerDialog({ profile, role, colonyDays, onClose }: { profile: Prof
     onSuccess: () => { toast.success("Guardado"); qc.invalidateQueries(); onClose(); },
     onError: useErr(),
   });
+  const activation = useMutation({
+    mutationFn: () => activate({ data: { userId: profile.id, email: accessEmail, password: accessPassword } }),
+    onSuccess: () => { toast.success("Acceso activado"); qc.invalidateQueries(); onClose(); },
+    onError: useErr(),
+  });
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[92vh] overflow-y-auto bg-background">
         <DialogHeader><DialogTitle className="font-display text-2xl">{profile.name}</DialogTitle></DialogHeader>
         <div className="space-y-3">
-          <p className="text-sm text-muted-foreground">{profile.email}</p>
+          <p className="text-sm text-muted-foreground">{profile.pending_access ? "Todavía no puede entrar en la aplicación" : profile.email}</p>
           <div className="space-y-1.5"><Label>Nombre</Label><Input className={field} value={name} onChange={(e) => setName(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>Teléfono</Label><Input className={field} value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>Información</Label><Textarea className="bg-card" value={bio} onChange={(e) => setBio(e.target.value)} /></div>
@@ -588,6 +596,14 @@ function VolunteerDialog({ profile, role, colonyDays, onClose }: { profile: Prof
             Cuenta activa <Switch checked={active} onCheckedChange={setActive} />
           </label>
           <Button size="xl" disabled={save.isPending} onClick={() => save.mutate()}>Guardar</Button>
+          {profile.pending_access && (
+            <div className="space-y-3 rounded-xl bg-sky/10 p-3">
+              <p className="font-display font-semibold">Activar acceso</p>
+              <div className="space-y-1.5"><Label>Correo</Label><Input type="email" className={field} value={accessEmail} onChange={(e) => setAccessEmail(e.target.value)} /></div>
+              <div className="space-y-1.5"><Label>Contraseña inicial (mín. 8)</Label><Input type="password" className={field} value={accessPassword} onChange={(e) => setAccessPassword(e.target.value)} /></div>
+              <Button variant="mint" className="w-full" disabled={activation.isPending || !accessEmail || accessPassword.length < 8} onClick={() => activation.mutate()}>Crear acceso</Button>
+            </div>
+          )}
           {profile.id !== meId && (
             confirmDel ? (
               <div className="space-y-2 rounded-xl bg-tomato/10 p-3">
@@ -618,17 +634,16 @@ function CreateVolunteerDialog({ onClose }: { onClose: () => void }) {
   const [phone, setPhone] = useState("");
   const m = useMutation({
     mutationFn: async () => {
-      const { id } = await create({
+      const result = await create({
         data: {
-          name, email, password, role,
+          name, email: email.trim(), password, phone: phone.trim(), role: email.trim() ? role : "volunteer",
           colonies: cols.map((c) => ({ colony_id: c.colony_id, shift_weekday: c.weekday === "none" ? null : Number(c.weekday) })),
         },
       });
-      const { error } = await supabase.from("profiles").update({ phone: phone.trim() || null }).eq("id", id);
-      if (error) throw error;
-      await scheduleWeekly(id, cols);
+      await scheduleWeekly(result.id, cols);
+      return result;
     },
-    onSuccess: () => { toast.success("Voluntario creado. Comparte con él/ella su correo y contraseña."); qc.invalidateQueries(); onClose(); },
+    onSuccess: (result) => { toast.success(result.pending ? "Voluntario guardado sin acceso" : "Voluntario creado con acceso"); qc.invalidateQueries(); onClose(); },
     onError: useErr(),
   });
   return (
@@ -637,12 +652,12 @@ function CreateVolunteerDialog({ onClose }: { onClose: () => void }) {
         <DialogHeader><DialogTitle className="font-display text-2xl">Nuevo voluntario</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1.5"><Label>Nombre</Label><Input className={field} value={name} onChange={(e) => setName(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label>Correo</Label><Input type="email" className={field} value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label>Contraseña inicial (mín. 8)</Label><Input className={field} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label>Correo (opcional)</Label><Input type="email" className={field} value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+          {email.trim() && <div className="space-y-1.5"><Label>Contraseña inicial (mín. 8)</Label><Input type="password" className={field} value={password} onChange={(e) => setPassword(e.target.value)} /></div>}
           <div className="space-y-1.5"><Label>Teléfono</Label><Input type="tel" className={field} value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
           <div className="space-y-1.5">
             <Label>Rol</Label>
-            <Select value={role} onValueChange={(v) => setRole(v as any)}>
+            <Select value={email.trim() ? role : "volunteer"} onValueChange={(v) => setRole(v as any)} disabled={!email.trim()}>
               <SelectTrigger className={field}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="volunteer">Voluntario</SelectItem>
@@ -651,7 +666,8 @@ function CreateVolunteerDialog({ onClose }: { onClose: () => void }) {
             </Select>
           </div>
           <div className="space-y-1.5"><Label>Colonias y día de turno</Label><ColonyDayPicker value={cols} onChange={setCols} /></div>
-          <Button size="xl" disabled={m.isPending || !name || !email || password.length < 8} onClick={() => m.mutate()}>Crear</Button>
+          {!email.trim() && <p className="text-sm text-muted-foreground">Se guardará en el equipo y en los turnos. Podrás crear su acceso más adelante.</p>}
+          <Button size="xl" disabled={m.isPending || !name.trim() || (!!email.trim() && password.length < 8)} onClick={() => m.mutate()}>Crear</Button>
         </div>
       </DialogContent>
     </Dialog>
@@ -694,9 +710,10 @@ function ColonyDialog({ colony, onClose }: { colony: Partial<Colony>; onClose: (
   const [address, setAddress] = useState(colony.address ?? "");
   const [cats, setCats] = useState(colony.cat_count == null ? "" : String(colony.cat_count));
   const [wa, setWa] = useState(colony.whatsapp_group ?? "");
+  const [welcome, setWelcome] = useState(colony.welcome_message ?? "");
   const save = useMutation({
     mutationFn: async () => {
-      const row = { name: name.trim(), description: description.trim() || null, active, address: address.trim() || null, cat_count: cats === "" ? null : Math.max(0, Math.floor(Number(cats)) || 0), whatsapp_group: wa.trim() || null };
+      const row = { name: name.trim(), description: description.trim() || null, active, address: address.trim() || null, cat_count: cats === "" ? null : Math.max(0, Math.floor(Number(cats)) || 0), whatsapp_group: wa.trim() || null, welcome_message: welcome.trim() || null };
       if (colony.id) {
         const { error } = await supabase.from("colonies").update(row).eq("id", colony.id);
         if (error) throw error;
@@ -717,6 +734,7 @@ function ColonyDialog({ colony, onClose }: { colony: Partial<Colony>; onClose: (
         <div className="space-y-3">
           <div className="space-y-1.5"><Label>Nombre</Label><Input className={field} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>Dirección</Label><Input className={field} maxLength={200} value={address} onChange={(e) => setAddress(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label>Mensaje de bienvenida</Label><Textarea className="bg-card" maxLength={240} placeholder="¡Gracias por cuidar de nuestros gatos!" value={welcome} onChange={(e) => setWelcome(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>Enlace del grupo de WhatsApp</Label><Input className={field} maxLength={300} placeholder="https://chat.whatsapp.com/..." value={wa} onChange={(e) => setWa(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>Número de gatos</Label><Input type="number" min={0} className={field} value={cats} onChange={(e) => setCats(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>Descripción</Label><Textarea className="bg-card" maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} /></div>

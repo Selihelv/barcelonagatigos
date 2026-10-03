@@ -23,6 +23,7 @@ export type Database = {
           description: string | null
           id: string
           name: string
+          welcome_message: string | null
           whatsapp_group: string | null
         }
         Insert: {
@@ -33,6 +34,7 @@ export type Database = {
           description?: string | null
           id?: string
           name: string
+          welcome_message?: string | null
           whatsapp_group?: string | null
         }
         Update: {
@@ -43,6 +45,7 @@ export type Database = {
           description?: string | null
           id?: string
           name?: string
+          welcome_message?: string | null
           whatsapp_group?: string | null
         }
         Relationships: []
@@ -230,6 +233,7 @@ export type Database = {
           email: string | null
           id: string
           name: string
+          pending_access: boolean
           phone: string | null
           shift_weekday: number | null
           usual_shift: string | null
@@ -242,6 +246,7 @@ export type Database = {
           email?: string | null
           id: string
           name?: string
+          pending_access?: boolean
           phone?: string | null
           shift_weekday?: number | null
           usual_shift?: string | null
@@ -254,6 +259,7 @@ export type Database = {
           email?: string | null
           id?: string
           name?: string
+          pending_access?: boolean
           phone?: string | null
           shift_weekday?: number | null
           usual_shift?: string | null

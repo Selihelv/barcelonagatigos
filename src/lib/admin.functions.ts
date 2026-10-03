@@ -11,9 +11,10 @@ async function assertAdmin(context: { supabase: any; userId: string }) {
 }
 
 const createSchema = z.object({
-  email: z.string().trim().email().max(255),
-  password: z.string().min(8).max(72),
+  email: z.union([z.string().trim().email().max(255), z.literal("")]),
+  password: z.string().max(72),
   name: z.string().trim().min(1).max(100),
+  phone: z.string().trim().max(40).optional(),
   role: z.enum(["admin", "volunteer"]),
   colonies: z
     .array(
@@ -23,6 +24,13 @@ const createSchema = z.object({
       }),
     )
     .max(50),
+}).superRefine((data, ctx) => {
+  if (data.email && data.password.length < 8) {
+    ctx.addIssue({ code: "custom", path: ["password"], message: "La contraseña debe tener al menos 8 caracteres" });
+  }
+  if (!data.email && data.role === "admin") {
+    ctx.addIssue({ code: "custom", path: ["role"], message: "Un administrador necesita acceso a la aplicación" });
+  }
 });
 
 export const createVolunteer = createServerFn({ method: "POST" })
@@ -31,6 +39,25 @@ export const createVolunteer = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (!data.email) {
+      const id = crypto.randomUUID();
+      const { error: profileError } = await supabaseAdmin.from("profiles").insert({
+        id,
+        name: data.name,
+        phone: data.phone || null,
+        pending_access: true,
+      });
+      if (profileError) throw new Error(profileError.message);
+      const { error: roleError } = await supabaseAdmin.from("user_roles").insert({ user_id: id, role: "volunteer" });
+      if (roleError) throw new Error(roleError.message);
+      if (data.colonies.length) {
+        const { error: colonyError } = await supabaseAdmin.from("user_colonies").insert(
+          data.colonies.map((c) => ({ user_id: id, colony_id: c.colony_id, shift_weekday: c.shift_weekday })),
+        );
+        if (colonyError) throw new Error(colonyError.message);
+      }
+      return { id, pending: true };
+    }
     const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
       email: data.email,
       password: data.password,
@@ -39,6 +66,8 @@ export const createVolunteer = createServerFn({ method: "POST" })
     });
     if (error || !created.user) throw new Error(error?.message ?? "No se pudo crear el usuario");
     const id = created.user.id;
+    const { error: profileError } = await supabaseAdmin.from("profiles").update({ phone: data.phone || null }).eq("id", id);
+    if (profileError) throw new Error(profileError.message);
     if (data.role === "admin") {
       await supabaseAdmin.from("user_roles").delete().eq("user_id", id);
       await supabaseAdmin.from("user_roles").insert({ user_id: id, role: "admin" });
@@ -48,7 +77,73 @@ export const createVolunteer = createServerFn({ method: "POST" })
         data.colonies.map((c) => ({ user_id: id, colony_id: c.colony_id, shift_weekday: c.shift_weekday })),
       );
     }
-    return { id };
+    return { id, pending: false };
+  });
+
+const activateSchema = z.object({
+  userId: z.string().uuid(),
+  email: z.string().trim().email().max(255),
+  password: z.string().min(8).max(72),
+});
+
+export const activateVolunteer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => activateSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: pending, error: pendingError } = await supabaseAdmin
+      .from("profiles")
+      .select("name, phone, bio, active, pending_access")
+      .eq("id", data.userId)
+      .single();
+    if (pendingError || !pending?.pending_access) throw new Error("Este voluntario ya tiene acceso");
+    const [{ data: memberships, error: membershipsError }, { data: roles, error: rolesError }] = await Promise.all([
+      supabaseAdmin.from("user_colonies").select("colony_id, shift_weekday").eq("user_id", data.userId),
+      supabaseAdmin.from("user_roles").select("role").eq("user_id", data.userId),
+    ]);
+    if (membershipsError) throw new Error(membershipsError.message);
+    if (rolesError) throw new Error(rolesError.message);
+    const role = roles?.some((r) => r.role === "admin") ? "admin" : "volunteer";
+    const { data: created, error: createError } = await supabaseAdmin.auth.admin.createUser({
+      email: data.email,
+      password: data.password,
+      email_confirm: true,
+      user_metadata: { name: pending.name },
+    });
+    if (createError || !created.user) throw new Error(createError?.message ?? "No se pudo crear el acceso");
+    const newId = created.user.id;
+    const { error: newProfileError } = await supabaseAdmin.from("profiles").update({
+      name: pending.name,
+      phone: pending.phone,
+      bio: pending.bio,
+      active: pending.active,
+      pending_access: false,
+    }).eq("id", newId);
+    if (newProfileError) throw new Error(newProfileError.message);
+    await supabaseAdmin.from("user_roles").delete().eq("user_id", newId);
+    const { error: newRoleError } = await supabaseAdmin.from("user_roles").insert({ user_id: newId, role });
+    if (newRoleError) throw new Error(newRoleError.message);
+    if (memberships?.length) {
+      const { error: copyError } = await supabaseAdmin.from("user_colonies").upsert(
+        memberships.map((m) => ({ user_id: newId, colony_id: m.colony_id, shift_weekday: m.shift_weekday })),
+        { onConflict: "user_id,colony_id" },
+      );
+      if (copyError) throw new Error(copyError.message);
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const { error: shiftsError } = await supabaseAdmin.from("shifts").update({ volunteer_id: newId, original_volunteer_id: newId })
+      .eq("volunteer_id", data.userId).eq("status", "scheduled").gte("date", today);
+    if (shiftsError) throw new Error(shiftsError.message);
+    await supabaseAdmin.from("user_colonies").delete().eq("user_id", data.userId);
+    await supabaseAdmin.from("user_roles").delete().eq("user_id", data.userId);
+    const { error: archiveError } = await supabaseAdmin.from("profiles").update({
+      active: false,
+      pending_access: false,
+      deleted_at: new Date().toISOString(),
+    }).eq("id", data.userId);
+    if (archiveError) throw new Error(archiveError.message);
+    return { id: newId };
   });
 
 const roleSchema = z.object({

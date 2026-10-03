@@ -211,6 +211,9 @@ export function AppShell({
               </span>
             )}
           </button>
+          {current.welcome_message && (
+            <p className="mt-2 max-w-md text-sm font-semibold text-primary-foreground/85">{current.welcome_message}</p>
+          )}
         </header>
 
         <main className="-mt-4 flex-1 px-5 pb-32">{children}</main>
