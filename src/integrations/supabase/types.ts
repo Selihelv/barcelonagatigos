@@ -50,6 +50,87 @@ export type Database = {
         }
         Relationships: []
       }
+      colony_notes: {
+        Row: {
+          author_id: string | null
+          body: string
+          colony_id: string
+          created_at: string
+          expires_at: string
+          id: string
+        }
+        Insert: {
+          author_id?: string | null
+          body: string
+          colony_id: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+        }
+        Update: {
+          author_id?: string | null
+          body?: string
+          colony_id?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "colony_notes_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "colony_notes_colony_id_fkey"
+            columns: ["colony_id"]
+            isOneToOne: false
+            referencedRelation: "colonies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      colony_supplies: {
+        Row: {
+          colony_id: string
+          item: string
+          level: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          colony_id: string
+          item: string
+          level?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          colony_id?: string
+          item?: string
+          level?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "colony_supplies_colony_id_fkey"
+            columns: ["colony_id"]
+            isOneToOne: false
+            referencedRelation: "colonies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "colony_supplies_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       daily_tasks: {
         Row: {
           colony_id: string
