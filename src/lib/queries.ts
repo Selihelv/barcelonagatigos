@@ -144,3 +144,10 @@ export async function signedPhotoUrl(path: string) {
   const { data } = await supabase.storage.from("incident-photos").createSignedUrl(path, 3600);
   return data?.signedUrl ?? null;
 }
+
+/** True when a referenced person is not visible to the current user (e.g. a removed account). */
+export function useIsHidden() {
+  const q = useProfiles();
+  const ids = new Set((q.data ?? []).map((p) => p.id));
+  return (id: string | null | undefined) => !!id && !!q.data && !ids.has(id);
+}
