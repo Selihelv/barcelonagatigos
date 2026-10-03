@@ -81,3 +81,24 @@ export const listRoles = createServerFn({ method: "GET" })
     if (error) throw new Error(error.message);
     return data as { user_id: string; role: "admin" | "volunteer" }[];
   });
+
+export const deleteUser = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ userId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    if (data.userId === context.userId) throw new Error("No puedes eliminar tu propia cuenta");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const today = new Date().toISOString().slice(0, 10);
+    await supabaseAdmin.from("shifts").delete().eq("volunteer_id", data.userId).eq("status", "scheduled").gte("date", today);
+    await supabaseAdmin.from("user_colonies").delete().eq("user_id", data.userId);
+    await supabaseAdmin.from("user_roles").delete().eq("user_id", data.userId);
+    const { error: pe } = await supabaseAdmin
+      .from("profiles")
+      .update({ active: false, deleted_at: new Date().toISOString(), email: null, phone: null, bio: null })
+      .eq("id", data.userId);
+    if (pe) throw new Error(pe.message);
+    const { error } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
+    if (error && !/not found/i.test(error.message)) throw new Error(error.message);
+    return { ok: true };
+  });
