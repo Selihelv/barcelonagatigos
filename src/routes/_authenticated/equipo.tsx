@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Clock, Phone } from "lucide-react";
 import { AppShell, Empty, useShell } from "@/components/AppShell";
 import { useColonyMembers } from "@/lib/queries";
-import { initials } from "@/lib/labels";
+import { WEEKDAYS, initials } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/equipo")({
@@ -48,11 +48,13 @@ function Team() {
             </div>
             {p.bio && <p className="text-sm text-muted-foreground">{p.bio}</p>}
             <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
-              {p.usual_shift && (
-                <span className="flex items-center gap-1"><Clock className="size-4 text-primary" />{p.usual_shift}</span>
-              )}
-              {p.phone && (
+              <span className="flex items-center gap-1"><Clock className="size-4 text-primary" />
+                {p.shift_weekday != null ? `Turno: ${WEEKDAYS[p.shift_weekday]}` : "Sin día fijo"}
+              </span>
+              {p.phone ? (
                 <a href={`tel:${p.phone}`} className="flex items-center gap-1 text-primary"><Phone className="size-4" />{p.phone}</a>
+              ) : (
+                <span className="flex items-center gap-1 text-muted-foreground"><Phone className="size-4" />Sin teléfono</span>
               )}
             </div>
           </div>

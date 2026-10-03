@@ -1,14 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Sun } from "lucide-react";
+import { Cat, Check, MapPin, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Empty, SectionTitle, useShell } from "@/components/AppShell";
 import { IncidentCard, IncidentDetailDialog, ReportIncidentDialog } from "@/components/incidents";
 import { Button } from "@/components/ui/button";
 import { useIncidents, useProfileMap, useShiftsRange, useTasks, type Incident } from "@/lib/queries";
-import { PRIORITY_ORDER, hhmm, isoDate } from "@/lib/labels";
+import { PRIORITY_ORDER, isoDate } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/hoy")({
@@ -83,6 +83,17 @@ function Today() {
 
   return (
     <>
+      {(colony.address || colony.cat_count != null || colony.description) && (
+        <section className="card-soft mb-3 space-y-1.5 p-4">
+          {colony.address && (
+            <p className="flex items-center gap-2 font-semibold"><MapPin className="size-5 shrink-0 text-primary" />{colony.address}</p>
+          )}
+          {colony.cat_count != null && (
+            <p className="flex items-center gap-2 font-semibold"><Cat className="size-5 shrink-0 text-primary" />{colony.cat_count} {colony.cat_count === 1 ? "gato" : "gatos"}</p>
+          )}
+          {colony.description && <p className="text-sm text-muted-foreground">{colony.description}</p>}
+        </section>
+      )}
       <section className="space-y-3">
         {todayShifts.length === 0 ? (
           <div className="card-soft shadow-chunky flex items-center gap-4 p-4">
@@ -106,7 +117,7 @@ function Today() {
                   {s.status === "needs_replacement" && " · busca sustituto"}
                 </p>
                 <p className="truncate font-display text-lg leading-tight font-semibold">
-                  {name(s.volunteer_id)} · {hhmm(s.start_time)} – {hhmm(s.end_time)}
+                  {name(s.volunteer_id)} · Día completo
                 </p>
               </div>
             </div>

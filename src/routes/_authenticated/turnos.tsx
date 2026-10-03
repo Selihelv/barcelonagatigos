@@ -19,7 +19,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useProfileMap, useShiftChanges, useShiftsRange, type Shift } from "@/lib/queries";
-import { CHANGE_LABEL, hhmm, isoDate, parseIso } from "@/lib/labels";
+import { CHANGE_LABEL, isoDate, parseIso } from "@/lib/labels";
 
 export const Route = createFileRoute("/_authenticated/turnos")({
   head: () => ({
@@ -138,7 +138,7 @@ function Shifts() {
               {CHANGE_LABEL[c.action] ?? c.action}
               {c.shifts && (
                 <span className="font-normal text-muted-foreground">
-                  {" "}· {format(parseIso(c.shifts.date), "d MMM", { locale: es })} {hhmm(c.shifts.start_time)}
+                  {" "}· {format(parseIso(c.shifts.date), "d MMM", { locale: es })}
                 </span>
               )}
             </p>

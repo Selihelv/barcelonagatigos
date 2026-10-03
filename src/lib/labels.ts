@@ -59,6 +59,8 @@ export function parseIso(s: string) {
   return new Date(y, m - 1, d);
 }
 
+export const WEEKDAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+
 export const hhmm = (t: string | null | undefined) => (t ? t.slice(0, 5) : "");
 
 export function initials(name?: string | null) {
