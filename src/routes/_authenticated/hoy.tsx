@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { onlineManager, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Cat, Check, CircleAlert, MapPin, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -95,6 +95,9 @@ function Today() {
     mutationFn: async (id: string) => {
       const { error } = await supabase.rpc("mark_arrived", { _shift_id: id });
       if (error) throw error;
+    },
+    onMutate: () => {
+      if (!onlineManager.isOnline()) toast("Sin cobertura: tu llegada se enviará al recuperar señal.");
     },
     onSuccess: () => {
       toast.success("¡Gracias! Los demás ya saben que estás en la colonia.");
