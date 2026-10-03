@@ -50,6 +50,53 @@ export type Database = {
         }
         Relationships: []
       }
+      colony_cats: {
+        Row: {
+          colony_id: string
+          color_pattern: string | null
+          created_at: string
+          gender: string
+          id: string
+          name: string
+          notes: string | null
+          photo_url: string | null
+          status: string
+          sterilized: boolean
+        }
+        Insert: {
+          colony_id: string
+          color_pattern?: string | null
+          created_at?: string
+          gender?: string
+          id?: string
+          name: string
+          notes?: string | null
+          photo_url?: string | null
+          status?: string
+          sterilized?: boolean
+        }
+        Update: {
+          colony_id?: string
+          color_pattern?: string | null
+          created_at?: string
+          gender?: string
+          id?: string
+          name?: string
+          notes?: string | null
+          photo_url?: string | null
+          status?: string
+          sterilized?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "colony_cats_colony_id_fkey"
+            columns: ["colony_id"]
+            isOneToOne: false
+            referencedRelation: "colonies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       colony_notes: {
         Row: {
           author_id: string | null
