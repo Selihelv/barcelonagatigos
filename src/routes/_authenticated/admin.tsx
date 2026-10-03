@@ -404,6 +404,7 @@ function useMemberships() {
 }
 
 function AdminVolunteers() {
+  const { colony } = useShell();
   const profiles = useProfiles();
   const colonies = useColonies();
   const memberships = useMemberships();
@@ -421,7 +422,8 @@ function AdminVolunteers() {
         <Button onClick={() => setCreating(true)}><Plus /> Nuevo voluntario</Button>
       </div>
       <div className="mt-4 space-y-3">
-        {(profiles.data ?? []).filter((p) => !p.deleted_at).map((p) => (
+        <p className="text-sm font-semibold text-muted-foreground">Voluntarios de {colony.name}</p>
+        {(profiles.data ?? []).filter((p) => !p.deleted_at && (memberships.data ?? []).some((m) => m.user_id === p.id && m.colony_id === colony.id)).map((p) => (
           <button key={p.id} onClick={() => setEdit(p)} className={cn("card-soft block w-full p-4 text-left", !p.active && "opacity-60")}>
             <div className="flex items-center justify-between gap-2">
               <p className="font-display text-lg font-semibold">{p.name}</p>
@@ -691,9 +693,10 @@ function ColonyDialog({ colony, onClose }: { colony: Partial<Colony>; onClose: (
   const [active, setActive] = useState(colony.active ?? true);
   const [address, setAddress] = useState(colony.address ?? "");
   const [cats, setCats] = useState(colony.cat_count == null ? "" : String(colony.cat_count));
+  const [wa, setWa] = useState(colony.whatsapp_group ?? "");
   const save = useMutation({
     mutationFn: async () => {
-      const row = { name: name.trim(), description: description.trim() || null, active, address: address.trim() || null, cat_count: cats === "" ? null : Math.max(0, Math.floor(Number(cats)) || 0) };
+      const row = { name: name.trim(), description: description.trim() || null, active, address: address.trim() || null, cat_count: cats === "" ? null : Math.max(0, Math.floor(Number(cats)) || 0), whatsapp_group: wa.trim() || null };
       if (colony.id) {
         const { error } = await supabase.from("colonies").update(row).eq("id", colony.id);
         if (error) throw error;
@@ -714,6 +717,7 @@ function ColonyDialog({ colony, onClose }: { colony: Partial<Colony>; onClose: (
         <div className="space-y-3">
           <div className="space-y-1.5"><Label>Nombre</Label><Input className={field} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>Dirección</Label><Input className={field} maxLength={200} value={address} onChange={(e) => setAddress(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label>Enlace del grupo de WhatsApp</Label><Input className={field} maxLength={300} placeholder="https://chat.whatsapp.com/..." value={wa} onChange={(e) => setWa(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>Número de gatos</Label><Input type="number" min={0} className={field} value={cats} onChange={(e) => setCats(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>Descripción</Label><Textarea className="bg-card" maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} /></div>
           <label className="flex items-center justify-between rounded-xl bg-card p-3 font-semibold">

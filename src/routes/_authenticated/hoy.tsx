@@ -72,6 +72,18 @@ function Today() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const arrive = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc("mark_arrived", { _shift_id: id });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("¡Gracias! Los demás ya saben que estás en la colonia.");
+      qc.invalidateQueries({ queryKey: ["shifts", colony.id] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const todayShifts = (shifts.data ?? []).filter((s) => s.status !== "cancelled");
   const activeTasks = (tasks.data ?? []).filter((t) => t.active && t.frequency !== "monthly");
   const monthlyTasks = (tasks.data ?? []).filter((t) => t.active && t.frequency === "monthly");
@@ -153,6 +165,15 @@ function Today() {
                   {s.volunteer_id === userId ? "Tu turno hoy" : "Turno de hoy"}
                   {s.status === "needs_replacement" && " · busca sustituto"}
                 </p>
+                {s.arrived_at ? (
+                  <span className="mt-1 mr-1 inline-block rounded-full bg-sky/20 px-2.5 py-0.5 text-xs font-bold text-sky">
+                    En la colonia desde las {new Date(s.arrived_at).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}
+                  </span>
+                ) : s.volunteer_id === userId && s.status !== "needs_replacement" ? (
+                  <Button size="sm" variant="mint" className="mt-2" disabled={arrive.isPending} onClick={() => arrive.mutate(s.id)}>
+                    He llegado a la colonia
+                  </Button>
+                ) : null}
                 {s.status === "covered" && s.original_volunteer_id && s.original_volunteer_id !== s.volunteer_id && (
                   <span className="mt-1 inline-block rounded-full bg-mint/20 px-2.5 py-0.5 text-xs font-bold text-mint">
                     Sustitución · sustituye a {name(s.original_volunteer_id)}
