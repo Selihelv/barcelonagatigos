@@ -200,7 +200,9 @@ export const deleteUser = createServerFn({ method: "POST" })
           .eq("id", s.id);
       }
     }
-    await supabaseAdmin.from("shifts").delete().eq("volunteer_id", data.userId).gte("date", today);
+    await supabaseAdmin.from("shifts").delete()
+      .or(`volunteer_id.eq.${data.userId},original_volunteer_id.eq.${data.userId}`)
+      .gte("date", today);
     await supabaseAdmin.from("notifications").delete().eq("user_id", data.userId);
     await supabaseAdmin.from("user_colonies").delete().eq("user_id", data.userId);
     await supabaseAdmin.from("user_roles").delete().eq("user_id", data.userId);
