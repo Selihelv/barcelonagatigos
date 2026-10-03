@@ -437,9 +437,14 @@ function AdminVolunteers() {
       <div className="mt-4 flex justify-end">
         <Button onClick={() => setCreating(true)}><Plus /> Nuevo voluntario</Button>
       </div>
-      <div className="mt-4 space-y-3">
-        <p className="text-sm font-semibold text-muted-foreground">Voluntarios de {colony.name}</p>
-        {(profiles.data ?? []).filter((p) => !p.deleted_at && (memberships.data ?? []).some((m) => m.user_id === p.id && m.colony_id === colony.id)).map((p) => (
+      {[
+        { title: "Coordinación y Gestión", rows: (profiles.data ?? []).filter((p) => !p.deleted_at && !p.removed && roleOf(p.id) === "coordinator") },
+        { title: `Voluntarios de ${colony.name}`, rows: (profiles.data ?? []).filter((p) => !p.deleted_at && roleOf(p.id) !== "coordinator" && (memberships.data ?? []).some((m) => m.user_id === p.id && m.colony_id === colony.id)) },
+      ].map((sec) => (
+      <div key={sec.title} className="mt-4 space-y-3">
+        <p className="text-sm font-semibold text-muted-foreground">{sec.title}</p>
+        {sec.rows.length === 0 && <p className="text-sm text-muted-foreground">Nadie todavía.</p>}
+        {sec.rows.map((p) => (
           <div key={p.id} role="button" tabIndex={0} onClick={() => setEdit(p)} onKeyDown={(e) => e.key === "Enter" && setEdit(p)} className={cn("card-soft block w-full cursor-pointer p-4 text-left", !p.active && "opacity-60")}>
             <div className="flex items-center justify-between gap-2">
               <p className="font-display text-lg font-semibold">{p.name}</p>
@@ -463,6 +468,7 @@ function AdminVolunteers() {
           </div>
         ))}
       </div>
+      ))}
       {edit && (
         <VolunteerDialog
           profile={edit}
