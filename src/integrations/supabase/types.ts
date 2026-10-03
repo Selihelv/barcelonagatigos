@@ -23,6 +23,7 @@ export type Database = {
           description: string | null
           id: string
           name: string
+          welcome_message: string | null
           whatsapp_group: string | null
         }
         Insert: {
@@ -33,6 +34,7 @@ export type Database = {
           description?: string | null
           id?: string
           name: string
+          welcome_message?: string | null
           whatsapp_group?: string | null
         }
         Update: {
@@ -43,6 +45,7 @@ export type Database = {
           description?: string | null
           id?: string
           name?: string
+          welcome_message?: string | null
           whatsapp_group?: string | null
         }
         Relationships: []
