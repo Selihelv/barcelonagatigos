@@ -164,6 +164,7 @@ export function AppShell({
             <p className="text-sm font-semibold tracking-[0.12em] uppercase opacity-80">
               {eyebrow ?? today}
             </p>
+            <div className="flex items-center gap-2">
             <NotificationsBell userId={user.id} />
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -197,6 +198,7 @@ export function AppShell({
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            </div>
           </div>
           <button
             onClick={() => active.length > 1 && setPicker(true)}
