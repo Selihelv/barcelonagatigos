@@ -124,7 +124,7 @@ function Today() {
           {done && <Check className="size-4" strokeWidth={3.5} />}
         </span>
         <span className="min-w-0 flex-1">
-          <span className={cn("block font-semibold", done && "text-foreground/40 line-through")}>{t.name}</span>
+          <span className={cn("font-semibold", done && "text-foreground/40 line-through")}>{t.name}</span>
           {done && d?.completed_by && <span className="ml-2 text-xs text-muted-foreground">· {name(d.completed_by)}</span>}
         </span>
       </button>
@@ -180,10 +180,12 @@ function Today() {
                   {s.volunteer_id === userId ? "Tu turno hoy" : "Turno de hoy"}
                   {s.status === "needs_replacement" && " · busca sustituto"}
                 </p>
-                <span className={cn("mt-1 mr-1 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold", visitState.tone)}>
-                  <VisitIcon className="size-3.5" /> {visitState.label}
-                  {s.arrived_at && !allDailyDone && ` · desde las ${new Date(s.arrived_at).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}`}
-                </span>
+                {s.status !== "needs_replacement" && (
+                  <span className={cn("mt-1 mr-1 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold", visitState.tone)}>
+                    <VisitIcon className="size-3.5" /> {visitState.label}
+                    {s.arrived_at && !allDailyDone && ` · desde las ${new Date(s.arrived_at).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}`}
+                  </span>
+                )}
                 {!s.arrived_at && s.volunteer_id === userId && s.status !== "needs_replacement" ? (
                   <Button size="sm" variant="mint" className="mt-2" disabled={arrive.isPending} onClick={() => arrive.mutate(s.id)}>
                     He llegado a la colonia

@@ -2,4 +2,4 @@
 - [x] Añadir bienvenida personalizada por colonia.
 - [x] Reordenar y compactar tareas completadas en Hoy.
 - [x] Mostrar tres estados claros para el turno de hoy.
-- [ ] Verificar flujos y vistas.
+- [x] Verificar flujos y vistas.
