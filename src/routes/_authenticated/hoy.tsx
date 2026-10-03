@@ -138,9 +138,15 @@ function Today() {
           </div>
         ) : (
           todayShifts.map((s) => (
-            <div key={s.id} className="card-soft shadow-chunky flex items-center gap-4 p-4">
-              <div className="grid size-14 shrink-0 place-items-center rounded-2xl bg-mint/20">
-                <Sun className="size-7 text-mint" strokeWidth={2.4} />
+            <div
+              key={s.id}
+              className={cn(
+                "card-soft shadow-chunky flex items-center gap-4 p-4",
+                s.status === "needs_replacement" && "border-2 border-tomato bg-tomato/10",
+              )}
+            >
+              <div className={cn("grid size-14 shrink-0 place-items-center rounded-2xl", s.status === "needs_replacement" ? "bg-tomato/15" : "bg-mint/20")}>
+                <Sun className={cn("size-7", s.status === "needs_replacement" ? "text-tomato" : "text-mint")} strokeWidth={2.4} />
               </div>
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-muted-foreground">
