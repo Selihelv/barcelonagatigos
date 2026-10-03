@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { CircleCheck, Package, TriangleAlert } from "lucide-react";
-import { inventoryQuery, isLow } from "@/routes/_authenticated/suministros";
+import { inventoryQuery, isLow } from "@/lib/inventory";
 import { cn } from "@/lib/utils";
 
 export function InventoryCard({ colonyId }: { colonyId: string }) {

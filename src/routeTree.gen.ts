@@ -19,6 +19,7 @@ import { Route as AuthenticatedCuentaRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedEquipoRouteImport } from './routes/_authenticated/equipo'
 import { Route as AuthenticatedGatosRouteImport } from './routes/_authenticated/gatos'
 import { Route as AuthenticatedHoyRouteImport } from './routes/_authenticated/hoy'
+import { Route as AuthenticatedSuministrosRouteImport } from './routes/_authenticated/suministros'
 import { Route as AuthenticatedTurnosRouteImport } from './routes/_authenticated/turnos'
 
 const IndexRoute = IndexRouteImport.update({
@@ -70,6 +71,12 @@ const AuthenticatedHoyRoute = AuthenticatedHoyRouteImport.update({
   path: '/hoy',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedSuministrosRoute =
+  AuthenticatedSuministrosRouteImport.update({
+    id: '/suministros',
+    path: '/suministros',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedTurnosRoute = AuthenticatedTurnosRouteImport.update({
   id: '/turnos',
   path: '/turnos',
@@ -86,6 +93,7 @@ export interface FileRoutesByFullPath {
   '/equipo': typeof AuthenticatedEquipoRoute
   '/gatos': typeof AuthenticatedGatosRoute
   '/hoy': typeof AuthenticatedHoyRoute
+  '/suministros': typeof AuthenticatedSuministrosRoute
   '/turnos': typeof AuthenticatedTurnosRoute
 }
 export interface FileRoutesByTo {
@@ -98,6 +106,7 @@ export interface FileRoutesByTo {
   '/equipo': typeof AuthenticatedEquipoRoute
   '/gatos': typeof AuthenticatedGatosRoute
   '/hoy': typeof AuthenticatedHoyRoute
+  '/suministros': typeof AuthenticatedSuministrosRoute
   '/turnos': typeof AuthenticatedTurnosRoute
 }
 export interface FileRoutesById {
@@ -112,6 +121,7 @@ export interface FileRoutesById {
   '/_authenticated/equipo': typeof AuthenticatedEquipoRoute
   '/_authenticated/gatos': typeof AuthenticatedGatosRoute
   '/_authenticated/hoy': typeof AuthenticatedHoyRoute
+  '/_authenticated/suministros': typeof AuthenticatedSuministrosRoute
   '/_authenticated/turnos': typeof AuthenticatedTurnosRoute
 }
 export interface FileRouteTypes {
@@ -126,6 +136,7 @@ export interface FileRouteTypes {
     | '/equipo'
     | '/gatos'
     | '/hoy'
+    | '/suministros'
     | '/turnos'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -138,6 +149,7 @@ export interface FileRouteTypes {
     | '/equipo'
     | '/gatos'
     | '/hoy'
+    | '/suministros'
     | '/turnos'
   id:
     | '__root__'
@@ -151,6 +163,7 @@ export interface FileRouteTypes {
     | '/_authenticated/equipo'
     | '/_authenticated/gatos'
     | '/_authenticated/hoy'
+    | '/_authenticated/suministros'
     | '/_authenticated/turnos'
   fileRoutesById: FileRoutesById
 }
@@ -233,6 +246,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedHoyRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/suministros': {
+      id: '/_authenticated/suministros'
+      path: '/suministros'
+      fullPath: '/suministros'
+      preLoaderRoute: typeof AuthenticatedSuministrosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/turnos': {
       id: '/_authenticated/turnos'
       path: '/turnos'
@@ -250,6 +270,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedEquipoRoute: typeof AuthenticatedEquipoRoute
   AuthenticatedGatosRoute: typeof AuthenticatedGatosRoute
   AuthenticatedHoyRoute: typeof AuthenticatedHoyRoute
+  AuthenticatedSuministrosRoute: typeof AuthenticatedSuministrosRoute
   AuthenticatedTurnosRoute: typeof AuthenticatedTurnosRoute
 }
 
@@ -260,6 +281,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedEquipoRoute: AuthenticatedEquipoRoute,
   AuthenticatedGatosRoute: AuthenticatedGatosRoute,
   AuthenticatedHoyRoute: AuthenticatedHoyRoute,
+  AuthenticatedSuministrosRoute: AuthenticatedSuministrosRoute,
   AuthenticatedTurnosRoute: AuthenticatedTurnosRoute,
 }
 

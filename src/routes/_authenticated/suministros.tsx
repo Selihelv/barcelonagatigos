@@ -6,37 +6,13 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Empty, useShell } from "@/components/AppShell";
 import { useProfileMap } from "@/lib/queries";
-import type { Tables } from "@/integrations/supabase/types";
+import { CATEGORIES, inventoryQuery, isLow, type Item } from "@/lib/inventory";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-
-export type Item = Tables<"colony_inventory">;
-
-export const CATEGORIES: Record<string, string> = {
-  dry: "Comida seca",
-  wet: "Comida húmeda",
-  water: "Agua",
-  litter: "Arena / Limpieza",
-  meds: "Medicación",
-  other: "Otros",
-};
-
-export const isLow = (i: Item) => Number(i.quantity) <= Number(i.min_quantity);
-
-export function inventoryQuery(colonyId: string) {
-  return {
-    queryKey: ["inventory", colonyId],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("colony_inventory").select("*").eq("colony_id", colonyId).order("name");
-      if (error) throw error;
-      return data as Item[];
-    },
-  };
-}
 
 export const Route = createFileRoute("/_authenticated/suministros")({
   head: () => ({
