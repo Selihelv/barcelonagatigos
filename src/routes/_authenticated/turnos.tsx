@@ -64,6 +64,9 @@ function Shifts() {
         {changeRequests.length === 0 && <Empty>No hay solicitudes de cambio.</Empty>}
         {changeRequests.map((s) => {
           const isMine = (s.original_volunteer_id ?? s.volunteer_id) === userId;
+          const alreadyGoing = all.some(
+            (o) => o.id !== s.id && o.date === s.date && o.volunteer_id === userId && (o.status === "scheduled" || o.status === "covered"),
+          );
           return (
             <ShiftCard
               key={s.id}
@@ -72,6 +75,8 @@ function Shifts() {
               action={
                 isMine ? (
                   <p className="text-sm font-semibold text-muted-foreground">Esperando a que alguien se ofrezca…</p>
+                ) : alreadyGoing ? (
+                  <p className="text-sm font-semibold text-muted-foreground">Ya tienes turno ese día.</p>
                 ) : (
                   <Button variant="mint" size="lg" className="w-full" disabled={cover.isPending} onClick={() => cover.mutate(s.id)}>
                     Me ofrezco
