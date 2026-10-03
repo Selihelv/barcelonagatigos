@@ -17,7 +17,8 @@ import { es } from "date-fns/locale";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Empty, SectionTitle, useShell } from "@/components/AppShell";
 import { ShiftCard } from "@/components/shifts";
-import { useIsHidden, useShiftsRange } from "@/lib/queries";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useColonyMembers, useIsHidden, useShiftsRange, type Shift } from "@/lib/queries";
 import { isoDate, parseIso } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
@@ -29,7 +30,7 @@ const DOT: Record<string, string> = {
 };
 
 export function ShiftCalendar() {
-  const { colony, userId } = useShell();
+  const { colony, userId, isAdmin } = useShell();
   const qc = useQueryClient();
   const request = useMutation({
     mutationFn: async (id: string) => {
@@ -127,19 +128,111 @@ export function ShiftCalendar() {
             shift={s}
             showCalendarReplacement
             action={
-              s.date < today || s.volunteer_id !== userId ? undefined : s.status === "covered" && s.replacement_volunteer_id === userId && s.original_volunteer_id ? (
-                <Button variant="outline" size="lg" className="w-full" disabled={uncover.isPending} onClick={() => uncover.mutate(s.id)}>
-                  Cancelar mi sustitución
-                </Button>
-              ) : s.status === "scheduled" || s.status === "covered" ? (
-                <Button variant="report" size="lg" className="w-full" disabled={request.isPending} onClick={() => request.mutate(s.id)}>
-                  Pedir sustitución
-                </Button>
-              ) : undefined
+              <div className="space-y-2">
+                {s.date < today || s.volunteer_id !== userId ? null : s.status === "covered" && s.replacement_volunteer_id === userId && s.original_volunteer_id ? (
+                  <Button variant="outline" size="lg" className="w-full" disabled={uncover.isPending} onClick={() => uncover.mutate(s.id)}>
+                    Cancelar mi sustitución
+                  </Button>
+                ) : s.status === "scheduled" || s.status === "covered" ? (
+                  <Button variant="report" size="lg" className="w-full" disabled={request.isPending} onClick={() => request.mutate(s.id)}>
+                    Pedir sustitución
+                  </Button>
+                ) : null}
+                {isAdmin && s.date >= today && <AdminShiftTools shift={s} />}
+              </div>
             }
           />
         ))}
+        {isAdmin && selected >= today && <AdminAddShift date={selected} />}
       </div>
     </>
+  );
+}
+
+function useRefresh() {
+  const { colony } = useShell();
+  const qc = useQueryClient();
+  return () => {
+    qc.invalidateQueries({ queryKey: ["shifts", colony.id] });
+    qc.invalidateQueries({ queryKey: ["shift_changes", colony.id] });
+  };
+}
+
+function MemberSelect({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+  const { colony } = useShell();
+  const members = useColonyMembers(colony.id);
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger className="h-11 bg-card"><SelectValue placeholder={placeholder} /></SelectTrigger>
+      <SelectContent>
+        {(members.data ?? []).filter((p) => p.active && !p.removed).map((p) => (
+          <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function AdminShiftTools({ shift }: { shift: Shift }) {
+  const refresh = useRefresh();
+  const [vol, setVol] = useState("");
+  const run = useMutation({
+    mutationFn: async (patch: Partial<Shift>) => {
+      const { error } = await supabase.from("shifts").update(patch).eq("id", shift.id);
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("Turno actualizado"); setVol(""); refresh(); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const reassign = () => {
+    if (!vol) { toast.error("Elige un voluntario"); return; }
+    if (shift.status === "needs_replacement") {
+      run.mutate({ status: "covered", volunteer_id: vol, replacement_volunteer_id: vol, original_volunteer_id: shift.original_volunteer_id ?? shift.volunteer_id });
+    } else {
+      run.mutate({ volunteer_id: vol, original_volunteer_id: vol, replacement_volunteer_id: null, status: "scheduled", arrived_at: null });
+    }
+  };
+  return (
+    <div className="rounded-2xl border border-dashed border-primary/40 p-3 space-y-2">
+      <p className="text-xs font-bold uppercase text-muted-foreground">Administración</p>
+      {shift.status !== "needs_replacement" && (
+        <Button variant="outline" className="w-full" disabled={run.isPending}
+          onClick={() => run.mutate({ status: "needs_replacement", original_volunteer_id: shift.volunteer_id, replacement_volunteer_id: null })}>
+          Pedir sustituto por este voluntario
+        </Button>
+      )}
+      <div className="flex gap-2">
+        <div className="flex-1"><MemberSelect value={vol} onChange={setVol} placeholder={shift.status === "needs_replacement" ? "Asignar sustituto…" : "Cambiar voluntario…"} /></div>
+        <Button disabled={run.isPending} onClick={reassign}>Asignar</Button>
+      </div>
+      <Button variant="ghost" className="w-full text-tomato" disabled={run.isPending}
+        onClick={() => { if (confirm("¿Cancelar este turno?")) run.mutate({ status: "cancelled" }); }}>
+        Cancelar turno
+      </Button>
+    </div>
+  );
+}
+
+function AdminAddShift({ date }: { date: string }) {
+  const { colony } = useShell();
+  const refresh = useRefresh();
+  const [vol, setVol] = useState("");
+  const add = useMutation({
+    mutationFn: async () => {
+      if (!vol) throw new Error("Elige un voluntario");
+      const { error } = await supabase.from("shifts").insert({ colony_id: colony.id, date, volunteer_id: vol, original_volunteer_id: vol });
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("Turno añadido"); setVol(""); refresh(); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  return (
+    <div className="card-soft p-3 space-y-2">
+      <p className="text-sm font-semibold">Añadir turno puntual este día</p>
+      <div className="flex gap-2">
+        <div className="flex-1"><MemberSelect value={vol} onChange={setVol} placeholder="Elige voluntario…" /></div>
+        <Button disabled={add.isPending} onClick={() => add.mutate()}>Añadir</Button>
+      </div>
+    </div>
   );
 }
