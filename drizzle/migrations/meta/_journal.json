@@ -148,6 +148,13 @@
       "when": 1791111186209,
       "tag": "0020_keep_shift_and_low_stock_alert",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1791112276486,
+      "tag": "0021_finish_visit",
+      "breakpoints": true
     }
   ]
 }

@@ -520,6 +520,7 @@ export type Database = {
         Row: {
           arrived_at: string | null
           colony_id: string
+          completed_at: string | null
           created_at: string
           date: string
           end_time: string
@@ -533,6 +534,7 @@ export type Database = {
         Insert: {
           arrived_at?: string | null
           colony_id: string
+          completed_at?: string | null
           created_at?: string
           date: string
           end_time?: string
@@ -546,6 +548,7 @@ export type Database = {
         Update: {
           arrived_at?: string | null
           colony_id?: string
+          completed_at?: string | null
           created_at?: string
           date?: string
           end_time?: string
@@ -685,6 +688,10 @@ export type Database = {
     }
     Functions: {
       cover_shift: { Args: { _shift_id: string }; Returns: undefined }
+      finish_visit: {
+        Args: { _reopen?: boolean; _shift_id: string }
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
