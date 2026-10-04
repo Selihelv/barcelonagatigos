@@ -835,6 +835,7 @@ export type Database = {
         Args: { _delta: number; _item_id: string }
         Returns: number
       }
+      cancel_arrival: { Args: { _shift_id: string }; Returns: undefined }
       cover_shift: { Args: { _shift_id: string }; Returns: undefined }
       finish_visit: {
         Args: { _reopen?: boolean; _shift_id: string }

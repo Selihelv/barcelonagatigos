@@ -232,6 +232,13 @@
       "when": 1791133655342,
       "tag": "0032_managers_toggle_daily_tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1791136295974,
+      "tag": "0033_cancel_arrival",
+      "breakpoints": true
     }
   ]
 }
