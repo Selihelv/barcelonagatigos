@@ -291,6 +291,48 @@ export type Database = {
           },
         ]
       }
+      colony_photos: {
+        Row: {
+          caption: string | null
+          colony_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          photo_url: string
+        }
+        Insert: {
+          caption?: string | null
+          colony_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          photo_url: string
+        }
+        Update: {
+          caption?: string | null
+          colony_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          photo_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "colony_photos_colony_id_fkey"
+            columns: ["colony_id"]
+            isOneToOne: false
+            referencedRelation: "colonies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "colony_photos_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       colony_supplies: {
         Row: {
           colony_id: string

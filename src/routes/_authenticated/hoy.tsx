@@ -11,6 +11,7 @@ import { InventoryCard } from "@/components/InventoryCard";
 import { CatAlerts } from "@/components/CatAlerts";
 import { TreatmentsToday } from "@/components/TreatmentsToday";
 import { ColonyGuide } from "@/components/ColonyGuide";
+import { VisitPhotos } from "@/components/VisitPhotos";
 import { Button } from "@/components/ui/button";
 import { useIncidents, useIsHidden, useProfileMap, useShiftsRange, useTasks, type Incident } from "@/lib/queries";
 import { PRIORITY_ORDER, isoDate } from "@/lib/labels";
@@ -346,6 +347,8 @@ function Today() {
       </section>
 
       <HandoverNotes colonyId={colony.id} userId={userId} isAdmin={isAdmin} />
+
+      <VisitPhotos colonyId={colony.id} userId={userId} isManager={isManager} />
 
 
       <FoldSection
