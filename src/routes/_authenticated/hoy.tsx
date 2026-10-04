@@ -9,6 +9,8 @@ import { IncidentCard, IncidentDetailDialog, ReportIncidentDialog } from "@/comp
 import { HandoverNotes } from "@/components/HandoverAndSupplies";
 import { InventoryCard } from "@/components/InventoryCard";
 import { CatAlerts } from "@/components/CatAlerts";
+import { TreatmentsToday } from "@/components/TreatmentsToday";
+import { ColonyGuide } from "@/components/ColonyGuide";
 import { Button } from "@/components/ui/button";
 import { useIncidents, useIsHidden, useProfileMap, useShiftsRange, useTasks, type Incident } from "@/lib/queries";
 import { PRIORITY_ORDER, isoDate } from "@/lib/labels";
@@ -320,7 +322,14 @@ function Today() {
         </>
       )}
 
+      <TreatmentsToday colonyId={colony.id} today={today} userId={userId} canDo={canDo || isManager} />
+
+      <ColonyGuide colonyId={colony.id} guide={colony.guide} canEdit={isManager} />
+
       <InventoryCard colonyId={colony.id} colonyName={colony.name} />
+      {isManager && (
+        <Link to="/informes" className="mt-3 block text-center text-sm font-semibold text-primary underline">📊 Informes y exportación</Link>
+      )}
 
       <div className="mt-6">
         <Button variant="report" size="xl" onClick={() => setReportOpen(true)}>
