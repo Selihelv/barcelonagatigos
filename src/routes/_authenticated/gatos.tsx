@@ -135,7 +135,7 @@ function Cats() {
       </div>
       {!q.isLoading && list.length === 0 && <Empty>{tr("No hay gatos en esta lista todavía.", "No cats in this list yet.")}</Empty>}
       {viewCat && (() => {
-        const st = STATUS[viewCat.status] ?? STATUS.resident;
+        const st = STATUS[viewCat.status] ?? { label: "En la colonia", en: "At the colony", tone: "bg-mint/20 text-mint" };
         return (
           <CatDetail
             cat={viewCat} colonyName={colony.name} userId={userId} isManager={isAdmin}
