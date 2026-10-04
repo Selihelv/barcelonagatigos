@@ -169,6 +169,13 @@
       "when": 1791115585692,
       "tag": "0023_coordinators_admin_access",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1791116477327,
+      "tag": "0024_coordinators_create_colonies",
+      "breakpoints": true
     }
   ]
 }

@@ -37,7 +37,14 @@ export const createVolunteer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => createSchema.parse(d))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (!isAdmin) {
+      const { data: mgr } = await context.supabase.rpc("is_manager");
+      if (!mgr) throw new Error("No autorizado");
+      if (data.role === "admin") throw new Error("Solo un administrador puede crear administradores");
+      // Coordinators never assign shifts.
+      data.colonies = data.colonies.map((c) => ({ ...c, shift_weekday: null }));
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     if (data.role === "coordinator") data.colonies = data.colonies.map((c) => ({ ...c, shift_weekday: null }));
     if (!data.email) {
