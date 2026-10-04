@@ -666,7 +666,7 @@ function VolunteerDialog({ profile, role, colonyDays, onClose }: { profile: Prof
           <div className="space-y-1.5"><Label>Información</Label><Textarea className="bg-card" value={bio} onChange={(e) => setBio(e.target.value)} /></div>
           <div className="space-y-1.5">
             <Label>Rol</Label>
-            <Select value={r} onValueChange={(v) => setR(v as any)}>
+            <Select value={r} onValueChange={(v) => setR(v as any)} disabled={!isAdmin}>
               <SelectTrigger className={field}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="volunteer">Voluntario</SelectItem>
@@ -751,7 +751,7 @@ function CreateVolunteerDialog({ onClose }: { onClose: () => void }) {
               <SelectTrigger className={field}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="volunteer">Voluntario</SelectItem>
-                <SelectItem value="coordinator">Coordinador / Gestor</SelectItem>
+                {isAdmin && <SelectItem value="coordinator">Coordinador / Gestor</SelectItem>}
                 {isAdmin && <SelectItem value="admin">Administrador</SelectItem>}
               </SelectContent>
             </Select>
