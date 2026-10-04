@@ -301,9 +301,12 @@ function CatDialog({ colonyId, cat, onClose }: { colonyId: string; cat: CatRow |
                 <Input value={f.death_cause} maxLength={200} onChange={(e) => setF({ ...f, death_cause: e.target.value })} /></label>
             </div>
           )}
-          <details className="rounded-xl bg-secondary p-3" open={!!(f.capture_date || f.sterilized_date || f.release_date || f.clinic)}>
-            <summary className="cursor-pointer text-sm font-bold">Campaña CER (opcional)</summary>
-            <div className="mt-2 grid grid-cols-2 gap-2">
+          <div className="rounded-xl bg-secondary p-3">
+            <label className="flex items-center justify-between">
+              <span className="text-sm font-bold">Incluir en campaña CER</span>
+              <Switch checked={f.cer_enabled} onCheckedChange={(v) => setF({ ...f, cer_enabled: v })} />
+            </label>
+            {f.cer_enabled && <div className="mt-2 grid grid-cols-2 gap-2">
               <label><span className="mb-1 block text-xs font-semibold">Captura</span>
                 <Input type="date" value={f.capture_date} onChange={(e) => setF({ ...f, capture_date: e.target.value })} /></label>
               <label><span className="mb-1 block text-xs font-semibold">Esterilización</span>
