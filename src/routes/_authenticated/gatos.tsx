@@ -80,7 +80,9 @@ function Cats() {
     )
     .filter((c) => !term || c.name.toLowerCase().includes(term) || (c.color_pattern ?? "").toLowerCase().includes(term));
   const living = all.filter((c) => c.status === "resident" || c.status === "treatment" || c.status === "missing");
-  const sterPct = living.length ? Math.round((living.filter((c) => c.sterilized).length / living.length) * 100) : 0;
+  const cer = living.filter((c) => c.cer_enabled);
+  const sterCount = cer.filter((c) => c.sterilized).length;
+  const sterPct = cer.length ? Math.round((sterCount / cer.length) * 100) : 0;
 
   return (
     <>
@@ -90,16 +92,16 @@ function Cats() {
       <SectionTitle right={<span className="font-display text-sm font-semibold text-muted-foreground">{living.length}</span>}>
         Gatos de {colony.name}
       </SectionTitle>
-      {living.length > 0 && (
+      {cer.length > 0 && (
         <div className="card-soft mb-3 p-3">
           <div className="flex items-center justify-between text-sm font-bold">
-            <span>Esterilización (CER)</span>
+            <span>Campaña CER · esterilización</span>
             <span className={sterPct >= 80 ? "text-mint" : "text-tomato"}>{sterPct}%</span>
           </div>
           <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-secondary">
             <div className="h-full rounded-full bg-mint" style={{ width: `${sterPct}%` }} />
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">{living.filter((c) => c.sterilized).length} de {living.length} gatos en la colonia esterilizados</p>
+          <p className="mt-1 text-xs text-muted-foreground">{sterCount} de {cer.length} gatos en campaña CER esterilizados</p>
         </div>
       )}
       <Input className="mb-3" placeholder="Buscar por nombre o color…" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -112,14 +114,6 @@ function Cats() {
           >
             {l}
           </button>
-        ))}
-      </div>
-      {isAdmin && (
-        <Button className="mb-3 w-full" onClick={() => setEditing("new")}>+ Añadir gato</Button>
-      )}
-      <div className="grid gap-3 sm:grid-cols-2">
-        {list.map((c) => (
-          <CatCard key={c.id} cat={c} isAdmin={isAdmin} onEdit={() => setEditing(c)} />
         ))}
       </div>
       {isAdmin && (

@@ -46,7 +46,8 @@ export function Reports() {
       if (err) throw err;
       const c = cats.data ?? [];
       const living = c.filter((x) => ["resident", "treatment", "missing"].includes(x.status));
-      const ster = living.filter((x) => x.sterilized).length;
+      const cer = living.filter((x) => x.cer_enabled);
+      const ster = cer.filter((x) => x.sterilized).length;
       const s = shifts.data ?? [];
       const byVol = new Map<string, { total: number; visited: number }>();
       s.forEach((x) => {
@@ -60,8 +61,9 @@ export function Reports() {
         [`Informe de ${colony.name}`, `${from} a ${to}`], [],
         ["RESUMEN"],
         ["Gatos en la colonia", living.length],
-        ["Esterilizados", ster],
-        ["% esterilización", living.length ? `${Math.round((ster / living.length) * 100)}%` : "0%"],
+        ["Gatos en campaña CER", cer.length],
+        ["Esterilizados (CER)", ster],
+        ["% esterilización (CER)", cer.length ? `${Math.round((ster / cer.length) * 100)}%` : "0%"],
         ["Turnos del periodo", s.length],
         ["Visitas realizadas", s.filter((x) => x.arrived_at).length],
         ["Incidencias abiertas en el periodo", inc.length],
