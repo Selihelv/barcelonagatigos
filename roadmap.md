@@ -6,3 +6,5 @@
 - [x] Guía rápida de la colonia
 - [x] Registro de bajas
 - [x] Exportación de informes
+
+- [ ] Traducir al inglés el resto de pantallas (Turnos, Equipo, Incidencias, gatos, cuenta, administración, WhatsApp)
