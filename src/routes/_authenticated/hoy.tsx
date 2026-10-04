@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { onlineManager, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Cat, Check, CircleAlert, MapPin, Sun } from "lucide-react";
+import { Cat, Check, ChevronDown, CircleAlert, MapPin, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Empty, SectionTitle, useShell } from "@/components/AppShell";
@@ -290,36 +290,35 @@ function Today() {
       <HandoverNotes colonyId={colony.id} userId={userId} isAdmin={isAdmin} />
 
 
-      <SectionTitle
-        right={
+      <FoldSection
+        title="Tareas de hoy"
+        defaultOpen
+        badge={
           <span className="rounded-full bg-mint/15 px-3 py-1 font-display text-sm font-semibold text-mint">
             {doneCount}/{activeTasks.length}
           </span>
         }
       >
-        Tareas de hoy
-      </SectionTitle>
-      {!canDo && activeTasks.length + monthlyTasks.length > 0 && (
-        <p className="mb-2 text-sm font-semibold text-muted-foreground">Solo la persona de turno hoy puede marcar las tareas.</p>
-      )}
-      <div className="space-y-3">
-        {activeTasks.length === 0 && <Empty>No hay tareas configuradas.</Empty>}
-        {sortedDailyTasks.map((t) => renderTask(t, doneMap, today))}
-      </div>
+        {!canDo && activeTasks.length + monthlyTasks.length > 0 && (
+          <p className="mb-2 text-sm font-semibold text-muted-foreground">Solo la persona de turno hoy puede marcar las tareas.</p>
+        )}
+        <div className="space-y-3">
+          {activeTasks.length === 0 && <Empty>No hay tareas configuradas.</Empty>}
+          {sortedDailyTasks.map((t) => renderTask(t, doneMap, today))}
+        </div>
+      </FoldSection>
 
       {monthlyTasks.length > 0 && (
-        <>
-          <SectionTitle
-            right={
-              <span className="rounded-full bg-sky/15 px-3 py-1 font-display text-sm font-semibold text-sky">
-                {monthDone}/{monthlyTasks.length}
-              </span>
-            }
-          >
-            Tareas del mes
-          </SectionTitle>
+        <FoldSection
+          title="Tareas del mes"
+          badge={
+            <span className="rounded-full bg-sky/15 px-3 py-1 font-display text-sm font-semibold text-sky">
+              {monthDone}/{monthlyTasks.length}
+            </span>
+          }
+        >
           <div className="space-y-3">{sortedMonthlyTasks.map((t) => renderTask(t, monthMap, monthStart))}</div>
-        </>
+        </FoldSection>
       )}
 
       <TreatmentsToday colonyId={colony.id} today={today} userId={userId} canDo={canDo || isManager} />
@@ -363,5 +362,19 @@ function Today() {
       <ReportIncidentDialog open={reportOpen} onOpenChange={setReportOpen} colonyId={colony.id} userId={userId} />
       <IncidentDetailDialog incident={detail} onClose={() => setDetail(null)} isAdmin={isManager} />
     </>
+  );
+}
+
+function FoldSection({ title, badge, defaultOpen = false, children }: { title: string; badge?: ReactNode; defaultOpen?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="card-soft mt-6 p-4">
+      <button type="button" className="flex w-full items-center gap-3 text-left" onClick={() => setOpen((v) => !v)}>
+        <span className="flex-1 font-display text-lg font-semibold">{title}</span>
+        {badge}
+        <ChevronDown className={"size-5 transition-transform " + (open ? "rotate-180" : "")} />
+      </button>
+      {open && <div className="mt-3">{children}</div>}
+    </div>
   );
 }
