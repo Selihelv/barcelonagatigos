@@ -46,7 +46,7 @@ function Reports() {
 
   const range = () => {
     if (period === "year") { const y = month.slice(0, 4); return [`${y}-01-01`, `${y}-12-31`]; }
-    const [y, m] = month.split("-").map(Number);
+    const y = Number(month.slice(0, 4)), m = Number(month.slice(5, 7));
     const last = new Date(y, m, 0).getDate();
     return [`${month}-01`, `${month}-${String(last).padStart(2, "0")}`];
   };

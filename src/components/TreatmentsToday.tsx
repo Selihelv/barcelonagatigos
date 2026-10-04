@@ -24,7 +24,7 @@ export function TreatmentsToday({ colonyId, today, userId, canDo }: { colonyId: 
     },
   });
   const toggle = useMutation({
-    mutationFn: async ({ id, doseId }: { id: string; doseId?: string }) => {
+    mutationFn: async ({ id, doseId }: { id: string; doseId?: string | undefined }) => {
       const { error } = doseId
         ? await supabase.from("treatment_doses").delete().eq("id", doseId)
         : await supabase.from("treatment_doses").insert({ treatment_id: id, colony_id: colonyId, date: today, given_by: userId });
