@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Pill } from "lucide-react";
+import { useState } from "react";
+import { Check, ChevronDown, Pill } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { SectionTitle } from "@/components/AppShell";
 import { useProfileMap } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 export function TreatmentsToday({ colonyId, today, userId, canDo }: { colonyId: string; today: string; userId: string; canDo: boolean }) {
   const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
   const name = useProfileMap();
   const key = ["treatments_today", colonyId, today];
   const q = useQuery({
@@ -36,9 +37,13 @@ export function TreatmentsToday({ colonyId, today, userId, canDo }: { colonyId: 
   const list = (q.data ?? []).filter((t) => t.colony_cats?.status !== "deceased");
   if (list.length === 0) return null;
   return (
-    <>
-      <SectionTitle>Medicación de hoy</SectionTitle>
-      <div className="space-y-3">
+    <div className="card-soft mt-6 p-4">
+      <button className="flex w-full items-center gap-3 text-left" onClick={() => setOpen((v) => !v)}>
+        <Pill className="size-6 text-primary" />
+        <span className="flex-1 font-display text-lg font-semibold">Medicación de hoy ({list.filter((t) => !(t.treatment_doses ?? []).some((d) => d.date === today)).length} pendientes)</span>
+        <ChevronDown className={cn("size-5 transition-transform", open && "rotate-180")} />
+      </button>
+      {open && <div className="mt-3 space-y-3">
         {list.map((t) => {
           const dose = (t.treatment_doses ?? []).find((d) => d.date === today);
           return (
@@ -61,7 +66,7 @@ export function TreatmentsToday({ colonyId, today, userId, canDo }: { colonyId: 
             </button>
           );
         })}
-      </div>
-    </>
+      </div>}
+    </div>
   );
 }

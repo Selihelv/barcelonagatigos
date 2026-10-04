@@ -307,9 +307,9 @@ function CatDialog({ colonyId, cat, onClose }: { colonyId: string; cat: CatRow |
                 <Input value={f.death_cause} maxLength={200} onChange={(e) => setF({ ...f, death_cause: e.target.value })} /></label>
             </div>
           )}
-          <div className="space-y-2 rounded-xl bg-secondary p-3">
-            <p className="text-sm font-bold">Campaña CER</p>
-            <div className="grid grid-cols-2 gap-2">
+          <details className="rounded-xl bg-secondary p-3" open={!!(f.capture_date || f.sterilized_date || f.release_date || f.clinic)}>
+            <summary className="cursor-pointer text-sm font-bold">Campaña CER (opcional)</summary>
+            <div className="mt-2 grid grid-cols-2 gap-2">
               <label><span className="mb-1 block text-xs font-semibold">Captura</span>
                 <Input type="date" value={f.capture_date} onChange={(e) => setF({ ...f, capture_date: e.target.value })} /></label>
               <label><span className="mb-1 block text-xs font-semibold">Esterilización</span>
@@ -319,7 +319,7 @@ function CatDialog({ colonyId, cat, onClose }: { colonyId: string; cat: CatRow |
               <label><span className="mb-1 block text-xs font-semibold">Clínica</span>
                 <Input value={f.clinic} maxLength={120} onChange={(e) => setF({ ...f, clinic: e.target.value })} /></label>
             </div>
-          </div>
+          </details>
           <label className="block">
             <span className="mb-1 block text-sm font-semibold">Notas</span>
             <Textarea rows={3} maxLength={1000} value={f.notes} placeholder="Carácter, cuidados…" onChange={(e) => setF({ ...f, notes: e.target.value })} />

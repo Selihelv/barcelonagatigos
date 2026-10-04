@@ -327,9 +327,6 @@ function Today() {
       <ColonyGuide colonyId={colony.id} guide={colony.guide} canEdit={isManager} />
 
       <InventoryCard colonyId={colony.id} colonyName={colony.name} />
-      {isManager && (
-        <Link to="/informes" className="mt-3 block text-center text-sm font-semibold text-primary underline">📊 Informes y exportación</Link>
-      )}
 
       <div className="mt-6">
         <Button variant="report" size="xl" onClick={() => setReportOpen(true)}>
