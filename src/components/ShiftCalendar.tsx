@@ -100,9 +100,7 @@ export function ShiftCalendar() {
   });
   const visitOf = (s: Shift): "completed" | "present" | undefined => {
     if (s.status === "needs_replacement" || s.status === "cancelled" || !s.arrived_at) return undefined;
-    if (!rangeProgress.data) return "present";
-    const { total, done } = rangeProgress.data;
-    return total > 0 && (done.get(s.date) ?? 0) >= total ? "completed" : "present";
+    return (s as Shift & { completed_at?: string | null }).completed_at ? "completed" : "present";
   };
   const shifts = useShiftsRange(colony.id, isoDate(gridStart), isoDate(gridEnd));
   const byDay = new Map<string, typeof shifts.data>();
