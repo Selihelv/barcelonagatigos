@@ -364,3 +364,17 @@ function Today() {
     </>
   );
 }
+
+function FoldSection({ title, badge, defaultOpen = false, children }: { title: string; badge?: React.ReactNode; defaultOpen?: boolean; children: React.ReactNode }) {
+  const [open, setOpen] = React.useState(defaultOpen);
+  return (
+    <div className="card-soft mt-6 p-4">
+      <button type="button" className="flex w-full items-center gap-3 text-left" onClick={() => setOpen((v) => !v)}>
+        <span className="flex-1 font-display text-lg font-semibold">{title}</span>
+        {badge}
+        <ChevronDown className={"size-5 transition-transform " + (open ? "rotate-180" : "")} />
+      </button>
+      {open && <div className="mt-3">{children}</div>}
+    </div>
+  );
+}
