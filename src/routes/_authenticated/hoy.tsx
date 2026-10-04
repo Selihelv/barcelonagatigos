@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { onlineManager, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Cat, Check, ChevronDown, CircleAlert, MapPin, Sun } from "lucide-react";
+import { Cat, Check, ChevronDown, CircleAlert, MapPin, Sun, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Empty, SectionTitle, useShell } from "@/components/AppShell";
