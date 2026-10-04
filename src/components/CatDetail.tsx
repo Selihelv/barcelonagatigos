@@ -104,7 +104,7 @@ export function CatDetail({
               })}
             </div>
           )}
-          {isSalem(colonyName) && <CatNotes cat={cat} userId={userId} isManager={isManager} />}
+          <CatNotes cat={cat} userId={userId} isManager={isManager} />
           {isManager && (
             <Button variant="outline" className="w-full" onClick={onEdit}><Pencil className="size-4" /> {tr("Editar ficha", "Edit profile")}</Button>
           )}
