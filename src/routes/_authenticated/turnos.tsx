@@ -8,7 +8,7 @@ import { ShiftCard } from "@/components/shifts";
 import { ShiftCalendar } from "@/components/ShiftCalendar";
 import { Button } from "@/components/ui/button";
 import { useIsHidden, useProfileMap, useShiftsRange } from "@/lib/queries";
-import { findShift, toastWithWhatsApp, waMessages } from "@/lib/whatsapp";
+import { findShift, shareToWhatsApp, toastWithWhatsApp, waMessages } from "@/lib/whatsapp";
 import { isoDate } from "@/lib/labels";
 
 export const Route = createFileRoute("/_authenticated/turnos")({
@@ -28,7 +28,7 @@ export const Route = createFileRoute("/_authenticated/turnos")({
 });
 
 function Shifts() {
-  const { colony, userId } = useShell();
+  const { colony, userId, isAdmin } = useShell();
   const isHidden = useIsHidden();
   const nameOf = useProfileMap();
   const qc = useQueryClient();

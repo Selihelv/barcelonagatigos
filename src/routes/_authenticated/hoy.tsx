@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { useIncidents, useIsHidden, useProfileMap, useShiftsRange, useTasks, type Incident } from "@/lib/queries";
 import { PRIORITY_ORDER, isoDate } from "@/lib/labels";
 import { cn } from "@/lib/utils";
-import { toastWithWhatsApp, waMessages } from "@/lib/whatsapp";
+import { shareToWhatsApp, toastWithWhatsApp, waMessages } from "@/lib/whatsapp";
 
 export const Route = createFileRoute("/_authenticated/hoy")({
   head: () => ({

@@ -19,7 +19,7 @@ import { Empty, SectionTitle, useShell } from "@/components/AppShell";
 import { ShiftCard } from "@/components/shifts";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useColonyMembers, useIsHidden, useProfileMap, useShiftsRange, type Shift } from "@/lib/queries";
-import { findShift, toastWithWhatsApp, waMessages } from "@/lib/whatsapp";
+import { findShift, shareToWhatsApp, toastWithWhatsApp, waMessages } from "@/lib/whatsapp";
 import { isoDate, parseIso } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
