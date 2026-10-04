@@ -52,7 +52,7 @@ export const createVolunteer = createServerFn({ method: "POST" })
     if (!isAdmin) {
       const { data: mgr } = await context.supabase.rpc("is_manager");
       if (!mgr) throw new Error("No autorizado");
-      if (data.role === "admin") throw new Error("Solo un administrador puede crear administradores");
+      if (data.role !== "volunteer") throw new Error("Solo un administrador puede crear coordinadores o administradores");
       // Coordinators never assign shifts.
       data.colonies = data.colonies.map((c) => ({ ...c, shift_weekday: null }));
     }
@@ -178,6 +178,10 @@ export const setUserRole = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const callerAdmin = await assertCanManage(context, data.userId);
     if (!callerAdmin && data.role === "admin") throw new Error("Solo un administrador puede asignar el rol de administrador");
+    if (!callerAdmin) {
+      const { data: targetCoord } = await context.supabase.rpc("has_role", { _user_id: data.userId, _role: "coordinator" });
+      if (!!targetCoord !== (data.role === "coordinator")) throw new Error("Solo un administrador puede dar o quitar el rol de coordinador");
+    }
     if (data.userId === context.userId && data.role !== "admin") {
       throw new Error("No puedes quitarte tu propio rol de administrador");
     }
