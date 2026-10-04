@@ -40,7 +40,7 @@ function Today() {
   const today = isoDate();
   const monthStart = today.slice(0, 8) + "01";
   const qc = useQueryClient();
-  const t = useT();
+  const tr = useT();
   const lang = useLang();
   const name = useProfileMap();
   const shifts = useShiftsRange(colony.id, today, today);
@@ -109,7 +109,7 @@ function Today() {
       if (error) throw error;
     },
     onSuccess: () => {
-      toast(t("Llegada anulada.", "Arrival undone."));
+      toast(tr("Llegada anulada.", "Arrival undone."));
       qc.invalidateQueries({ queryKey: ["shifts", colony.id] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -120,11 +120,11 @@ function Today() {
       if (error) throw error;
     },
     onMutate: () => {
-      if (!onlineManager.isOnline()) toast(t("Sin cobertura: tu llegada se enviará al recuperar señal.", "No signal: your arrival will be sent when you are back online."));
+      if (!onlineManager.isOnline()) toast(tr("Sin cobertura: tu llegada se enviará al recuperar señal.", "No signal: your arrival will be sent when you are back online."));
     },
     onSuccess: () => {
       const time = new Date().toLocaleTimeString(timeLocale(lang), { hour: "2-digit", minute: "2-digit" });
-      toastWithWhatsApp(t("¡Gracias! Los demás ya saben que estás en la colonia.", "Thanks! The team now knows you are at the colony."), waMessages.arrived(colony.name, name(userId), time), t("📲 Avisar de mi llegada", "📲 Share my arrival"));
+      toastWithWhatsApp(tr("¡Gracias! Los demás ya saben que estás en la colonia.", "Thanks! The team now knows you are at the colony."), waMessages.arrived(colony.name, name(userId), time), tr("📲 Avisar de mi llegada", "📲 Share my arrival"));
       qc.invalidateQueries({ queryKey: ["shifts", colony.id] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -136,7 +136,7 @@ function Today() {
       if (error) throw error;
     },
     onSuccess: (_d, v) => {
-      toast.success(v.reopen ? t("Visita reabierta.", "Visit reopened.") : t("¡Visita completada! Gracias 🐾", "Visit completed! Thank you 🐾"));
+      toast.success(v.reopen ? tr("Visita reabierta.", "Visit reopened.") : tr("¡Visita completada! Gracias 🐾", "Visit completed! Thank you 🐾"));
       qc.invalidateQueries({ queryKey: ["shifts", colony.id] });
       qc.invalidateQueries({ queryKey: ["day_progress", colony.id] });
     },
@@ -188,15 +188,15 @@ function Today() {
           </span>
           <span className="min-w-0 flex-1">
             <span className={cn("font-semibold", done && "text-foreground/40 line-through")}>{t.name}</span>
-            {skipped && <span className="ml-2 text-xs font-bold text-tomato">{t("No realizada", "Skipped")}</span>}
+            {skipped && <span className="ml-2 text-xs font-bold text-tomato">{tr("No realizada", "Skipped")}</span>}
             {(done || skipped) && d?.completed_by && !isHidden(d.completed_by) && <span className="ml-2 text-xs text-muted-foreground">· {name(d.completed_by)}</span>}
           </span>
         </button>
         {can && !done && (
           <button
             type="button"
-            aria-label={skipped ? t("Quitar «No realizada»", "Remove “Skipped”") : t("Marcar como no realizada", "Mark as skipped")}
-            title={skipped ? t("Quitar «No realizada»", "Remove “Skipped”") : t("No se pudo hacer", "Could not be done")}
+            aria-label={skipped ? tr("Quitar «No realizada»", "Remove “Skipped”") : tr("Marcar como no realizada", "Mark as skipped")}
+            title={skipped ? tr("Quitar «No realizada»", "Remove “Skipped”") : tr("No se pudo hacer", "Could not be done")}
             onClick={() => toggle.mutate({ taskId: t.id, done: false, skipped: !skipped, date })}
             className={cn(
               "grid size-9 shrink-0 place-items-center rounded-full transition-colors",
@@ -219,8 +219,8 @@ function Today() {
           )}
           <Link to="/gatos" className="flex items-center gap-2 font-semibold">
             <Cat className="size-5 shrink-0 text-primary" />
-            {colony.cat_count != null ? `${colony.cat_count} ${colony.cat_count === 1 ? t("gato", "cat") : t("gatos", "cats")}` : t("Gatos", "Cats")}
-            <span className="ml-1 rounded-full bg-primary/15 px-2 py-0.5 text-xs font-bold text-primary">{t("Ver fichas ›", "View profiles ›")}</span>
+            {colony.cat_count != null ? `${colony.cat_count} ${colony.cat_count === 1 ? tr("gato", "cat") : tr("gatos", "cats")}` : tr("Gatos", "Cats")}
+            <span className="ml-1 rounded-full bg-primary/15 px-2 py-0.5 text-xs font-bold text-primary">{tr("Ver fichas ›", "View profiles ›")}</span>
           </Link>
           {colony.description && <p className="text-sm text-muted-foreground">{colony.description}</p>}
         </section>
@@ -233,15 +233,15 @@ function Today() {
               <Sun className="size-7 text-muted-foreground" />
             </div>
             <div>
-              <p className="text-sm font-semibold text-muted-foreground">{t("Turno de hoy", "Today's shift")}</p>
-              <p className="font-display text-lg font-semibold">{t("Nadie asignado todavía", "Nobody assigned yet")}</p>
+              <p className="text-sm font-semibold text-muted-foreground">{tr("Turno de hoy", "Today's shift")}</p>
+              <p className="font-display text-lg font-semibold">{tr("Nadie asignado todavía", "Nobody assigned yet")}</p>
             </div>
           </div>
         ) : (
           <div className="card-soft shadow-chunky p-4">
             <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
               <Sun className="size-5 text-mint" strokeWidth={2.4} />
-              {t("Turno de hoy", "Today's shift")}{todayShifts.length > 1 && ` · ${todayShifts.length} ${t("voluntarios", "volunteers")}`}
+              {tr("Turno de hoy", "Today's shift")}{todayShifts.length > 1 && ` · ${todayShifts.length} ${tr("voluntarios", "volunteers")}`}
             </p>
             <div className="divide-y divide-foreground/10">
               {todayShifts.map((s) => {
@@ -249,45 +249,45 @@ function Today() {
                 const allDailyDone = !!completedAt;
                 const hm = (x: string) => new Date(x).toLocaleTimeString(timeLocale(lang), { hour: "2-digit", minute: "2-digit" });
                 const visitState = !s.arrived_at
-                  ? { label: t("Aún no ha llegado", "Not arrived yet"), tone: "bg-tomato/15 text-tomato", icon: CircleAlert }
+                  ? { label: tr("Aún no ha llegado", "Not arrived yet"), tone: "bg-tomato/15 text-tomato", icon: CircleAlert }
                   : allDailyDone
-                    ? { label: t("Visita completada", "Visit completed"), tone: "bg-mint/20 text-mint", icon: Check }
-                    : { label: t("Está en la colonia", "At the colony"), tone: "bg-sky/20 text-sky", icon: Sun };
+                    ? { label: tr("Visita completada", "Visit completed"), tone: "bg-mint/20 text-mint", icon: Check }
+                    : { label: tr("Está en la colonia", "At the colony"), tone: "bg-sky/20 text-sky", icon: Sun };
                 const VisitIcon = visitState.icon;
                 const needs = s.status === "needs_replacement";
                 const canAct = s.volunteer_id === userId || isManager;
                 return (
                   <div key={s.id} className={cn("py-2.5 first:pt-0 last:pb-0", needs && "-mx-2 rounded-xl border-2 border-tomato bg-tomato/10 px-2 py-2.5")}>
                     <p className="truncate font-display text-lg leading-tight font-semibold">
-                      {needs ? `${name(s.original_volunteer_id ?? s.volunteer_id)} · ${t("busca sustituto", "needs a substitute")}` : name(s.volunteer_id)}
-                      {s.volunteer_id === userId && !needs && <span className="ml-2 text-sm text-muted-foreground">{t("(tú)", "(you)")}</span>}
+                      {needs ? `${name(s.original_volunteer_id ?? s.volunteer_id)} · ${tr("busca sustituto", "needs a substitute")}` : name(s.volunteer_id)}
+                      {s.volunteer_id === userId && !needs && <span className="ml-2 text-sm text-muted-foreground">{tr("(tú)", "(you)")}</span>}
                     </p>
                     {!needs && (
                       <span className={cn("mt-1 mr-1 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold", visitState.tone)}>
                         <VisitIcon className="size-3.5" /> {visitState.label}
-                        {s.arrived_at && !completedAt && ` · ${t("desde las", "since")} ${hm(s.arrived_at)}`}
+                        {s.arrived_at && !completedAt && ` · ${tr("desde las", "since")} ${hm(s.arrived_at)}`}
                         {s.arrived_at && completedAt && ` · ${hm(s.arrived_at)}–${hm(completedAt)}`}
                       </span>
                     )}
                     {s.status === "covered" && s.original_volunteer_id && s.original_volunteer_id !== s.volunteer_id && (
                       <span className="mt-1 inline-block rounded-full bg-mint/20 px-2.5 py-0.5 text-xs font-bold text-mint">
-                        {t("Sustitución · sustituye a", "Substitution · covering for")} {name(s.original_volunteer_id)}
+                        {tr("Sustitución · sustituye a", "Substitution · covering for")} {name(s.original_volunteer_id)}
                       </span>
                     )}
                     {!s.arrived_at && canAct && !needs && s.volunteer_id && (
                       <div>
                         <Button size="sm" variant={s.volunteer_id === userId ? "mint" : "outline"} className="mt-2" disabled={arrive.isPending} onClick={() => arrive.mutate(s.id)}>
-                          {s.volunteer_id === userId ? t("He llegado a la colonia", "I've arrived at the colony") : `${t("Registrar llegada de", "Record arrival of")} ${name(s.volunteer_id)}`}
+                          {s.volunteer_id === userId ? tr("He llegado a la colonia", "I've arrived at the colony") : `${tr("Registrar llegada de", "Record arrival of")} ${name(s.volunteer_id)}`}
                         </Button>
                       </div>
                     )}
                     {s.arrived_at && canAct && !completedAt && (
                       <div className="mt-2 flex flex-wrap gap-2">
                         <WhatsAppButton size="sm" text={waMessages.arrived(colony.name, name(s.volunteer_id), hm(s.arrived_at))}>
-                          {t("📲 Avisar llegada en WhatsApp", "📲 Share arrival on WhatsApp")}
+                          {tr("📲 Avisar llegada en WhatsApp", "📲 Share arrival on WhatsApp")}
                         </WhatsAppButton>
                         <Button size="sm" variant="mint" disabled={finish.isPending} onClick={() => finish.mutate({ id: s.id, reopen: false })}>
-                          <Check className="size-4" /> {t("Terminar visita", "Finish visit")}
+                          <Check className="size-4" /> {tr("Terminar visita", "Finish visit")}
                         </Button>
                       </div>
                     )}
@@ -297,10 +297,10 @@ function Today() {
                         className="mt-2 block text-xs font-semibold text-muted-foreground underline"
                         disabled={undoArrive.isPending}
                         onClick={() => {
-                          if (confirm(t("¿Quieres anular la marca de llegada?", "Do you want to undo the arrival?"))) undoArrive.mutate(s.id);
+                          if (confirm(tr("¿Quieres anular la marca de llegada?", "Do you want to undo the arrival?"))) undoArrive.mutate(s.id);
                         }}
                       >
-                        {t("¿Pulsaste por error? Deshacer llegada", "Pressed by mistake? Undo arrival")}
+                        {tr("¿Pulsaste por error? Deshacer llegada", "Pressed by mistake? Undo arrival")}
                       </button>
                     )}
                     {s.arrived_at && canAct && completedAt && (
@@ -314,10 +314,10 @@ function Today() {
                             activeTasks.filter((t) => !doneMap.get(t.id)?.completed && doneMap.get(t.id)?.skipped).map((t) => t.name),
                           )}
                         >
-                          {t("📲 Enviar resumen de tareas por WhatsApp", "📲 Send task summary on WhatsApp")}
+                          {tr("📲 Enviar resumen de tareas por WhatsApp", "📲 Send task summary on WhatsApp")}
                         </WhatsAppButton>
                         <button type="button" className="text-xs font-semibold text-muted-foreground underline" disabled={finish.isPending} onClick={() => finish.mutate({ id: s.id, reopen: true })}>
-                          {t("Reabrir visita", "Reopen visit")}
+                          {tr("Reabrir visita", "Reopen visit")}
                         </button>
                       </div>
                     )}
@@ -333,7 +333,7 @@ function Today() {
 
 
       <FoldSection
-        title={t("Tareas de hoy", "Today's tasks")}
+        title={tr("Tareas de hoy", "Today's tasks")}
         defaultOpen
         badge={
           <span className="rounded-full bg-mint/15 px-3 py-1 font-display text-sm font-semibold text-mint">
@@ -342,17 +342,17 @@ function Today() {
         }
       >
         {!canDo && activeTasks.length + monthlyTasks.length > 0 && (
-          <p className="mb-2 text-sm font-semibold text-muted-foreground">{t("Solo la persona de turno hoy puede marcar las tareas.", "Only today's volunteer can tick off tasks.")}</p>
+          <p className="mb-2 text-sm font-semibold text-muted-foreground">{tr("Solo la persona de turno hoy puede marcar las tareas.", "Only today's volunteer can tick off tasks.")}</p>
         )}
         <div className="space-y-3">
-          {activeTasks.length === 0 && <Empty>{t("No hay tareas configuradas.", "No tasks set up.")}</Empty>}
+          {activeTasks.length === 0 && <Empty>{tr("No hay tareas configuradas.", "No tasks set up.")}</Empty>}
           {sortedDailyTasks.map((t) => renderTask(t, doneMap, today))}
         </div>
       </FoldSection>
 
       {monthlyTasks.length > 0 && (
         <FoldSection
-          title={t("Tareas del mes", "This month's tasks")}
+          title={tr("Tareas del mes", "This month's tasks")}
           badge={
             <span className="rounded-full bg-sky/15 px-3 py-1 font-display text-sm font-semibold text-sky">
               {monthDone}/{monthlyTasks.length}
