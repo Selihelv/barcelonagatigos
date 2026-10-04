@@ -180,19 +180,6 @@ export function AppShell({
               {eyebrow ?? today}
             </p>
             <div className="flex items-center gap-2">
-            <div role="group" aria-label={t("Idioma", "Language")} className="flex h-9 items-center rounded-full bg-primary-foreground/20 p-0.5 text-[11px] font-extrabold outline-1 -outline-offset-1 outline-primary-foreground/30">
-              {(["es", "en"] as const).map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  aria-pressed={lang === l}
-                  onClick={() => setLang(l)}
-                  className={"h-8 rounded-full px-2 uppercase transition-colors " + (lang === l ? "bg-primary-foreground text-primary" : "")}
-                >
-                  {l}
-                </button>
-              ))}
-            </div>
             {isManager && (
               <Link
                 to="/admin"

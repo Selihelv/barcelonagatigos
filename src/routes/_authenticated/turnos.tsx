@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useT, useLabels, useDateLocale, useLang, setLang } from "@/lib/i18n";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { addDays } from "date-fns";
 import { toast } from "sonner";
@@ -23,13 +24,16 @@ export const Route = createFileRoute("/_authenticated/turnos")({
     ],
   }),
   component: () => (
-    <AppShell eyebrow="Turnos">
+    <AppShell>
       <Shifts />
     </AppShell>
   ),
 });
 
 function Shifts() {
+  const tr = useT();
+  const LB = useLabels();
+  const dl = useDateLocale();
   const { colony, userId, isAdmin } = useShell();
   const isHidden = useIsHidden();
   const nameOf = useProfileMap();
@@ -50,7 +54,7 @@ function Shifts() {
     onSuccess: (_, id) => {
       const s = findShift(qc, colony.id, id);
       if (s) setJustCovered({ date: s.date, text: waMessages.covered(colony.name, s.date, nameOf(userId), nameOf(s.original_volunteer_id ?? s.volunteer_id)) });
-      toast.success("¡Gracias! El turno es tuyo.");
+      toast.success(tr("¡Gracias! El turno es tuyo.", "Thanks! The shift is yours."));
       refresh();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -65,10 +69,10 @@ function Shifts() {
     <>
       {justCovered && (
         <div className="card-soft mb-4 space-y-3 border-2 border-mint p-4">
-          <p className="font-display text-lg font-semibold">¡Turno cubierto!</p>
-          <p className="text-sm text-muted-foreground">Ya eres el voluntario del {longDate(justCovered.date)}. Avisa al grupo:</p>
-          <WhatsAppButton text={justCovered.text}>📲 Avisar al grupo de WhatsApp</WhatsAppButton>
-          <Button variant="ghost" size="sm" className="w-full" onClick={() => setJustCovered(null)}>Cerrar</Button>
+          <p className="font-display text-lg font-semibold">{tr("¡Turno cubierto!", "Shift covered!")}</p>
+          <p className="text-sm text-muted-foreground">{tr("Ya eres el voluntario del", "You are now the volunteer on")} {longDate(justCovered.date)}. {tr("Avisa al grupo:", "Let the group know:")}</p>
+          <WhatsAppButton text={justCovered.text}>📲 {tr("Avisar al grupo de WhatsApp", "Notify WhatsApp group")}</WhatsAppButton>
+          <Button variant="ghost" size="sm" className="w-full" onClick={() => setJustCovered(null)}>{tr("Cerrar", "Close")}</Button>
         </div>
       )}
       <ShiftCalendar />
@@ -76,10 +80,10 @@ function Shifts() {
       <SectionTitle
         right={changeRequests.length > 0 ? <span className="rounded-full bg-tomato px-3 py-1 font-display text-sm font-semibold text-primary-foreground">{changeRequests.length}</span> : undefined}
       >
-        Solicitudes de cambio
+        {tr("Solicitudes de cambio", "Shift swap requests")}
       </SectionTitle>
       <div className="space-y-3">
-        {changeRequests.length === 0 && <Empty>No hay solicitudes de cambio.</Empty>}
+        {changeRequests.length === 0 && <Empty>{tr("No hay solicitudes de cambio.", "No swap requests.")}</Empty>}
         {changeRequests.map((s) => {
           const isMine = (s.original_volunteer_id ?? s.volunteer_id) === userId;
           const alreadyGoing = all.some(
@@ -93,19 +97,19 @@ function Shifts() {
               action={
                 isMine || isAdmin ? (
                   <div className="space-y-2">
-                    {isMine && <p className="text-sm font-semibold text-muted-foreground">Esperando a que alguien se ofrezca…</p>}
+                    {isMine && <p className="text-sm font-semibold text-muted-foreground">{tr("Esperando a que alguien se ofrezca…", "Waiting for someone to offer…")}</p>}
                     <WhatsAppButton text={waMessages.replacement(colony.name, s.date, nameOf(s.original_volunteer_id ?? s.volunteer_id))}>
-                      📲 Avisar al grupo de WhatsApp
+                      📲 {tr("Avisar al grupo de WhatsApp", "Notify WhatsApp group")}
                     </WhatsAppButton>
                     {!isMine && !alreadyGoing && (
-                      <Button variant="mint" size="lg" className="w-full" disabled={cover.isPending} onClick={() => cover.mutate(s.id)}>Me ofrezco</Button>
+                      <Button variant="mint" size="lg" className="w-full" disabled={cover.isPending} onClick={() => cover.mutate(s.id)}>{tr("Me ofrezco", "I'll cover it")}</Button>
                     )}
                   </div>
                 ) : alreadyGoing ? (
-                  <p className="text-sm font-semibold text-muted-foreground">Ya tienes turno ese día.</p>
+                  <p className="text-sm font-semibold text-muted-foreground">{tr("Ya tienes turno ese día.", "You already have a shift that day.")}</p>
                 ) : (
                   <Button variant="mint" size="lg" className="w-full" disabled={cover.isPending} onClick={() => cover.mutate(s.id)}>
-                    Me ofrezco
+                    {tr("Me ofrezco", "I'll cover it")}
                   </Button>
                 )
               }

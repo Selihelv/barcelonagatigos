@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useT, useLabels, useDateLocale, useLang, setLang } from "@/lib/i18n";
 import { useState } from "react";
 import { AppShell, Empty, SectionTitle, useShell } from "@/components/AppShell";
 import { IncidentCard, IncidentDetailDialog, ReportIncidentDialog } from "@/components/incidents";
@@ -25,6 +26,9 @@ export const Route = createFileRoute("/_authenticated/incidencias")({
 });
 
 function IncidentsPage() {
+  const tr = useT();
+  const LB = useLabels();
+  const dl = useDateLocale();
   const { colony, userId, isManager } = useShell();
   const incidents = useIncidents(colony.id);
   const [reportOpen, setReportOpen] = useState(false);
@@ -39,21 +43,21 @@ function IncidentsPage() {
     <>
       <div className="mt-6">
         <Button variant="report" size="xl" onClick={() => setReportOpen(true)}>
-          + Reportar incidencia
+          {tr("+ Reportar incidencia", "+ Report incident")}
         </Button>
       </div>
 
-      <SectionTitle>Abiertas</SectionTitle>
+      <SectionTitle>{tr("Abiertas", "Open")}</SectionTitle>
       <div className="space-y-3">
-        {open.length === 0 && <Empty>No hay incidencias abiertas. 🎉</Empty>}
+        {open.length === 0 && <Empty>{tr("No hay incidencias abiertas. 🎉", "No open incidents. 🎉")}</Empty>}
         {open.map((i) => (
           <IncidentCard key={i.id} incident={i} onClick={() => setDetail(i)} />
         ))}
       </div>
 
-      <SectionTitle>Historial</SectionTitle>
+      <SectionTitle>{tr("Historial", "History")}</SectionTitle>
       <div className="space-y-3">
-        {resolved.length === 0 && <Empty>Aún no hay incidencias resueltas.</Empty>}
+        {resolved.length === 0 && <Empty>{tr("Aún no hay incidencias resueltas.", "No resolved incidents yet.")}</Empty>}
         {resolved.map((i) => (
           <IncidentCard key={i.id} incident={i} onClick={() => setDetail(i)} />
         ))}
