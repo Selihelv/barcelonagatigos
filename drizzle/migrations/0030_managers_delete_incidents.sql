@@ -1,0 +1,1 @@
+CREATE POLICY "incidents manager delete" ON public.incidents FOR DELETE TO authenticated USING (public.is_manager() AND public.is_member(colony_id));
