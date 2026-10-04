@@ -96,6 +96,17 @@ function Today() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const undoArrive = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc("cancel_arrival", { _shift_id: id });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast("Llegada anulada.");
+      qc.invalidateQueries({ queryKey: ["shifts", colony.id] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
   const arrive = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.rpc("mark_arrived", { _shift_id: id });
@@ -253,6 +264,18 @@ function Today() {
                           <Check className="size-4" /> Terminar visita
                         </Button>
                       </div>
+                    )}
+                    {s.arrived_at && canAct && !completedAt && (
+                      <button
+                        type="button"
+                        className="mt-2 block text-xs font-semibold text-muted-foreground underline"
+                        disabled={undoArrive.isPending}
+                        onClick={() => {
+                          if (confirm("¿Quieres anular la marca de llegada?")) undoArrive.mutate(s.id);
+                        }}
+                      >
+                        ¿Pulsaste por error? Deshacer llegada
+                      </button>
                     )}
                     {s.arrived_at && canAct && completedAt && (
                       <div className="mt-2 flex flex-wrap items-center gap-2">
