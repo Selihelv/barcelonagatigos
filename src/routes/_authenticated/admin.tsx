@@ -455,7 +455,8 @@ function AdminVolunteers() {
         <p className="font-display text-base font-semibold">{sec.title} <span className="text-sm text-muted-foreground">· {sec.rows.length}</span></p>
         {sec.rows.length === 0 && <p className="text-sm text-muted-foreground">Nadie todavía.</p>}
         {sec.rows.map((p) => (
-          <div key={p.id} role="button" tabIndex={0} onClick={() => isAdmin && setEdit(p)} onKeyDown={(e) => isAdmin && e.key === "Enter" && setEdit(p)} className={cn("card-soft block w-full p-4", isAdmin && "cursor-pointer", " text-left", !p.active && "opacity-60")}>
+          {(() => { const can = isAdmin || roleOf(p.id) !== "admin"; return (
+          <div key={p.id} role="button" tabIndex={0} onClick={() => can && setEdit(p)} onKeyDown={(e) => can && e.key === "Enter" && setEdit(p)} className={cn("card-soft block w-full p-4", can && "cursor-pointer", " text-left", !p.active && "opacity-60")}>
             <div className="flex items-center justify-between gap-2">
               <p className="font-display text-lg font-semibold">{p.name}</p>
               <span className={cn("rounded-md px-2 py-0.5 text-xs font-bold", roleOf(p.id) === "admin" ? "bg-primary/15 text-primary" : "bg-secondary")}>
@@ -465,7 +466,7 @@ function AdminVolunteers() {
             <p className="text-sm text-muted-foreground">{p.pending_access ? "Sin acceso a la aplicación" : p.email}{!p.active && " · Inactivo"}</p>
             <p className="text-sm font-semibold">{cols(p.id).join(", ") || "Sin colonia"}</p>
             {p.phone && <p className="text-sm text-muted-foreground">📞 {p.phone}</p>}
-            {!p.active && isAdmin && (
+            {!p.active && can && (
               <Button
                 size="sm"
                 variant="outline"
@@ -477,6 +478,7 @@ function AdminVolunteers() {
               </Button>
             )}
           </div>
+          ); })()}
         ))}
       </div>
       ))}
