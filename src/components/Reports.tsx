@@ -13,7 +13,18 @@ const STATUS: Record<string, string> = {
 };
 
 function csv(rows: (string | number | null | undefined)[][]) {
-  return rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
+  return rows
+    .map((r) =>
+      r
+        .map((v) => {
+          let s = String(v ?? "");
+          // Neutralize spreadsheet formula injection: prefix cells starting with =, +, -, @ (or tab/CR) with a single quote
+          if (/^[\t\r ]*[=+\-@]/.test(s)) s = `'${s}`;
+          return `"${s.replace(/"/g, '""')}"`;
+        })
+        .join(";"),
+    )
+    .join("\n");
 }
 
 export function Reports() {
