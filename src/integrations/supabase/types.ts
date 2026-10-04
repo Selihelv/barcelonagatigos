@@ -14,6 +14,61 @@ export type Database = {
   }
   public: {
     Tables: {
+      cat_treatments: {
+        Row: {
+          cat_id: string
+          colony_id: string
+          created_at: string
+          created_by: string | null
+          description: string
+          end_date: string
+          id: string
+          start_date: string
+        }
+        Insert: {
+          cat_id: string
+          colony_id: string
+          created_at?: string
+          created_by?: string | null
+          description: string
+          end_date?: string
+          id?: string
+          start_date?: string
+        }
+        Update: {
+          cat_id?: string
+          colony_id?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          end_date?: string
+          id?: string
+          start_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cat_treatments_cat_id_fkey"
+            columns: ["cat_id"]
+            isOneToOne: false
+            referencedRelation: "colony_cats"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cat_treatments_colony_id_fkey"
+            columns: ["colony_id"]
+            isOneToOne: false
+            referencedRelation: "colonies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cat_treatments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       colonies: {
         Row: {
           active: boolean
@@ -21,6 +76,7 @@ export type Database = {
           cat_count: number | null
           created_at: string
           description: string | null
+          guide: string | null
           id: string
           name: string
           welcome_message: string | null
@@ -32,6 +88,7 @@ export type Database = {
           cat_count?: number | null
           created_at?: string
           description?: string | null
+          guide?: string | null
           id?: string
           name: string
           welcome_message?: string | null
@@ -43,6 +100,7 @@ export type Database = {
           cat_count?: number | null
           created_at?: string
           description?: string | null
+          guide?: string | null
           id?: string
           name?: string
           welcome_message?: string | null
@@ -52,40 +110,58 @@ export type Database = {
       }
       colony_cats: {
         Row: {
+          capture_date: string | null
+          clinic: string | null
           colony_id: string
           color_pattern: string | null
           created_at: string
+          death_cause: string | null
+          death_date: string | null
           gender: string
           id: string
           name: string
           notes: string | null
           photo_url: string | null
+          release_date: string | null
           status: string
           sterilized: boolean
+          sterilized_date: string | null
         }
         Insert: {
+          capture_date?: string | null
+          clinic?: string | null
           colony_id: string
           color_pattern?: string | null
           created_at?: string
+          death_cause?: string | null
+          death_date?: string | null
           gender?: string
           id?: string
           name: string
           notes?: string | null
           photo_url?: string | null
+          release_date?: string | null
           status?: string
           sterilized?: boolean
+          sterilized_date?: string | null
         }
         Update: {
+          capture_date?: string | null
+          clinic?: string | null
           colony_id?: string
           color_pattern?: string | null
           created_at?: string
+          death_cause?: string | null
+          death_date?: string | null
           gender?: string
           id?: string
           name?: string
           notes?: string | null
           photo_url?: string | null
+          release_date?: string | null
           status?: string
           sterilized?: boolean
+          sterilized_date?: string | null
         }
         Relationships: [
           {
@@ -643,6 +719,55 @@ export type Database = {
             columns: ["colony_id"]
             isOneToOne: false
             referencedRelation: "colonies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      treatment_doses: {
+        Row: {
+          colony_id: string
+          date: string
+          given_at: string
+          given_by: string | null
+          id: string
+          treatment_id: string
+        }
+        Insert: {
+          colony_id: string
+          date?: string
+          given_at?: string
+          given_by?: string | null
+          id?: string
+          treatment_id: string
+        }
+        Update: {
+          colony_id?: string
+          date?: string
+          given_at?: string
+          given_by?: string | null
+          id?: string
+          treatment_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "treatment_doses_colony_id_fkey"
+            columns: ["colony_id"]
+            isOneToOne: false
+            referencedRelation: "colonies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "treatment_doses_given_by_fkey"
+            columns: ["given_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "treatment_doses_treatment_id_fkey"
+            columns: ["treatment_id"]
+            isOneToOne: false
+            referencedRelation: "cat_treatments"
             referencedColumns: ["id"]
           },
         ]
