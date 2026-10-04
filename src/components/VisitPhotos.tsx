@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
-import { Camera, Trash2 } from "lucide-react";
+import { Camera, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -19,9 +19,8 @@ export function VisitPhotos({ colonyId, userId, isManager }: { colonyId: string;
   const name = useProfileMap();
   const qc = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
-  const [caption, setCaption] = useState("");
+  const [items, setItems] = useState<{ id: string; file: File; preview: string; caption: string }[]>([]);
+  const [progress, setProgress] = useState(0);
   const [open, setOpen] = useState<Photo | null>(null);
   const key = ["visit-photos", colonyId];
 
@@ -43,33 +42,42 @@ export function VisitPhotos({ colonyId, userId, isManager }: { colonyId: string;
   });
 
   const reset = () => {
-    if (preview) URL.revokeObjectURL(preview);
-    setFile(null);
-    setPreview(null);
-    setCaption("");
+    items.forEach((i) => URL.revokeObjectURL(i.preview));
+    setItems([]);
+    setProgress(0);
   };
 
   const upload = useMutation({
     mutationFn: async () => {
-      if (!file) return;
-      const blob = await compressImage(file);
-      const path = `${colonyId}/visits/${crypto.randomUUID()}.jpg`;
-      const { error: upErr } = await supabase.storage.from("incident-photos").upload(path, blob, { contentType: "image/jpeg" });
-      if (upErr) throw new Error(tr("No se pudo subir la foto. Revisa tu conexión.", "Could not upload the photo. Check your connection."));
-      const { error } = await supabase.from("colony_photos").insert({
-        colony_id: colonyId,
-        created_by: userId,
-        photo_url: path,
-        caption: caption.trim().slice(0, 200) || null,
-      });
-      if (error) throw error;
+      let done = 0;
+      for (const it of items) {
+        const blob = await compressImage(it.file);
+        const path = `${colonyId}/visits/${crypto.randomUUID()}.jpg`;
+        const { error: upErr } = await supabase.storage.from("incident-photos").upload(path, blob, { contentType: "image/jpeg" });
+        if (upErr) throw new Error(tr("No se pudo subir la foto. Revisa tu conexión.", "Could not upload the photo. Check your connection."));
+        const { error } = await supabase.from("colony_photos").insert({
+          colony_id: colonyId,
+          created_by: userId,
+          photo_url: path,
+          caption: it.caption.trim().slice(0, 200) || null,
+        });
+        if (error) throw error;
+        done++;
+        setProgress(done);
+        setItems((prev) => prev.filter((p) => p.id !== it.id));
+        URL.revokeObjectURL(it.preview);
+      }
+      return done;
     },
-    onSuccess: () => {
+    onSuccess: (n) => {
       reset();
-      toast.success(tr("Foto añadida", "Photo added"));
+      toast.success(n === 1 ? tr("Foto añadida", "Photo added") : tr(`${n} fotos añadidas`, `${n} photos added`));
       qc.invalidateQueries({ queryKey: key });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => {
+      toast.error(e.message);
+      qc.invalidateQueries({ queryKey: key });
+    },
   });
 
   const remove = useMutation({
@@ -85,14 +93,20 @@ export function VisitPhotos({ colonyId, userId, isManager }: { colonyId: string;
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const pick = (f: File | undefined) => {
-    if (!f) return undefined;
-    if (!["image/jpeg", "image/png", "image/webp"].includes(f.type)) return toast.error(tr("La foto debe ser JPG, PNG o WebP", "Photo must be JPG, PNG or WebP"));
-    if (f.size > 10 * 1024 * 1024) return toast.error(tr("La foto es demasiado grande (máx. 10 MB)", "Photo is too large (max. 10 MB)"));
-    setFile(f);
-    setPreview(URL.createObjectURL(f));
-    return undefined;
+  const MAX = 10;
+  const pick = (files: FileList | null) => {
+    if (!files?.length) return;
+    const ok: File[] = [];
+    for (const f of Array.from(files)) {
+      if (!["image/jpeg", "image/png", "image/webp"].includes(f.type)) { toast.error(tr("La foto debe ser JPG, PNG o WebP", "Photo must be JPG, PNG or WebP")); continue; }
+      if (f.size > 10 * 1024 * 1024) { toast.error(tr("La foto es demasiado grande (máx. 10 MB)", "Photo is too large (max. 10 MB)")); continue; }
+      ok.push(f);
+    }
+    if (ok.length > MAX) toast.error(tr(`Máximo ${MAX} fotos a la vez`, `Maximum ${MAX} photos at once`));
+    setProgress(0);
+    setItems(ok.slice(0, MAX).map((file) => ({ id: crypto.randomUUID(), file, preview: URL.createObjectURL(file), caption: "" })));
   };
+  const total = items.length + progress;
 
   const list = photos.data ?? [];
 
@@ -101,15 +115,16 @@ export function VisitPhotos({ colonyId, userId, isManager }: { colonyId: string;
       <div className="flex items-center gap-3">
         <span className="flex-1 font-display text-lg font-semibold">{tr("Fotos de la visita", "Visit photos")}</span>
         <Button size="sm" onClick={() => input.current?.click()}>
-          <Camera className="size-4" /> {tr("Añadir foto", "Add photo")}
+          <Camera className="size-4" /> {tr("Añadir fotos", "Add photos")}
         </Button>
         <input
           ref={input}
           type="file"
+          multiple
           accept="image/jpeg,image/png,image/webp"
           className="hidden"
           onChange={(e) => {
-            pick(e.target.files?.[0]);
+            pick(e.target.files);
             e.target.value = "";
           }}
         />
@@ -136,20 +151,45 @@ export function VisitPhotos({ colonyId, userId, isManager }: { colonyId: string;
         </div>
       )}
 
-      <Dialog open={!!file} onOpenChange={(o) => !o && !upload.isPending && reset()}>
-        <DialogContent>
+      <Dialog open={items.length > 0} onOpenChange={(o) => !o && !upload.isPending && reset()}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{tr("Nueva foto", "New photo")}</DialogTitle>
+            <DialogTitle>{items.length === 1 && progress === 0 ? tr("Nueva foto", "New photo") : tr("Nuevas fotos", "New photos")}</DialogTitle>
           </DialogHeader>
-          {preview && <img src={preview} alt="" className="max-h-72 w-full rounded-2xl object-contain" />}
-          <Input
-            value={caption}
-            maxLength={200}
-            onChange={(e) => setCaption(e.target.value)}
-            placeholder={tr("¿Quieres añadir una nota? (opcional)", "Add a note? (optional)")}
-          />
-          <Button onClick={() => upload.mutate()} disabled={upload.isPending}>
-            {upload.isPending ? tr("Subiendo…", "Uploading…") : tr("Guardar foto", "Save photo")}
+          <div className="space-y-3">
+            {items.map((it) => (
+              <div key={it.id} className="flex gap-3 rounded-2xl bg-muted/50 p-2">
+                <img src={it.preview} alt="" className="size-20 shrink-0 rounded-xl object-cover" />
+                <div className="flex flex-1 flex-col gap-2">
+                  <Input
+                    value={it.caption}
+                    maxLength={200}
+                    disabled={upload.isPending}
+                    onChange={(e) => setItems((prev) => prev.map((p) => (p.id === it.id ? { ...p, caption: e.target.value } : p)))}
+                    placeholder={tr("Nota para esta foto (opcional)", "Note for this photo (optional)")}
+                  />
+                </div>
+                <button
+                  type="button"
+                  aria-label={tr("Quitar foto", "Remove photo")}
+                  disabled={upload.isPending}
+                  className="self-start rounded-full p-1 text-muted-foreground hover:text-foreground"
+                  onClick={() => {
+                    URL.revokeObjectURL(it.preview);
+                    setItems((prev) => prev.filter((p) => p.id !== it.id));
+                  }}
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+          <Button onClick={() => upload.mutate()} disabled={upload.isPending || !items.length}>
+            {upload.isPending
+              ? tr(`Subiendo ${progress + 1} de ${total}…`, `Uploading ${progress + 1} of ${total}…`)
+              : items.length === 1
+                ? tr("Guardar foto", "Save photo")
+                : tr(`Guardar ${items.length} fotos`, `Save ${items.length} photos`)}
           </Button>
         </DialogContent>
       </Dialog>
