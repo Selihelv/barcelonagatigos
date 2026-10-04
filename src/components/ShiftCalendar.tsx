@@ -175,10 +175,10 @@ export function ShiftCalendar() {
       </div>
 
       <SectionTitle>
-        <span className="capitalize">{format(parseIso(selected), "EEEE d 'de' MMMM", { locale: dl })}</span>
+        <span className="capitalize">{format(parseIso(selected), tr("EEEE d 'de' MMMM", "EEEE d MMMM"), { locale: dl })}</span>
       </SectionTitle>
       <div className="space-y-3">
-        {dayShifts.length === 0 && <Empty>No hay turnos este día.</Empty>}
+        {dayShifts.length === 0 && <Empty>{tr("No hay turnos este día.", "No shifts this day.")}</Empty>}
         {dayShifts.map((s) => (
           <ShiftCard
             key={s.id}
