@@ -279,7 +279,7 @@ function Today() {
         </>
       )}
 
-      <InventoryCard colonyId={colony.id} />
+      <InventoryCard colonyId={colony.id} colonyName={colony.name} />
 
       <div className="mt-6">
         <Button variant="report" size="xl" onClick={() => setReportOpen(true)}>

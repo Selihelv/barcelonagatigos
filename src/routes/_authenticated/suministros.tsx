@@ -10,6 +10,8 @@ import { CATEGORIES, inventoryQuery, isLow, type Item } from "@/lib/inventory";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { waMessages } from "@/lib/whatsapp";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
@@ -68,6 +70,11 @@ function Inventory() {
           {low.length > 0 && <span className="ml-2 text-base text-tomato">· {low.length} bajo mínimos</span>}
         </p>
         {!canAdjust && <p className="mt-1 text-sm text-muted-foreground">Solo la persona de turno hoy puede cambiar las cantidades.</p>}
+        {low.length > 0 && (
+          <div className="mt-3">
+            <WhatsAppButton text={waMessages.lowStock(colony.name, low)}>📲 Avisar falta de suministros por WhatsApp</WhatsAppButton>
+          </div>
+        )}
         {isManager && (
           <Button className="mt-3 w-full" onClick={() => setEdit("new")}><Plus /> Añadir suministro</Button>
         )}

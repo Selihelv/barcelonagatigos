@@ -49,6 +49,18 @@ export function ShiftCalendar() {
     },
     onError: (e: Error) => toast.error(e.message),
   });
+  const keep = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc("keep_my_shift", { _shift_id: id });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Solicitud cancelada. El turno vuelve a estar programado.");
+      qc.invalidateQueries({ queryKey: ["shifts", colony.id] });
+      qc.invalidateQueries({ queryKey: ["shift_changes", colony.id] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
   const uncover = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.rpc("uncover_shift", { _shift_id: id });
@@ -184,9 +196,14 @@ export function ShiftCalendar() {
                   </Button>
                 ) : null}
                 {s.status === "needs_replacement" && s.date >= today && (isAdmin || (s.original_volunteer_id ?? s.volunteer_id) === userId) && (
-                  <WhatsAppButton text={waMessages.replacement(colony.name, s.date, nameOf(s.original_volunteer_id ?? s.volunteer_id))}>
-                    📲 Avisar al grupo de WhatsApp
-                  </WhatsAppButton>
+                  <>
+                    <Button variant="outline" size="lg" className="w-full" disabled={keep.isPending} onClick={() => keep.mutate(s.id)}>
+                      {s.volunteer_id === userId ? "Mantener mi turno" : "Cancelar solicitud de sustitución"}
+                    </Button>
+                    <WhatsAppButton text={waMessages.replacement(colony.name, s.date, nameOf(s.original_volunteer_id ?? s.volunteer_id))}>
+                      📲 Avisar al grupo de WhatsApp
+                    </WhatsAppButton>
+                  </>
                 )}
                 {s.status === "covered" && s.original_volunteer_id && s.date >= today && (isAdmin || s.replacement_volunteer_id === userId) && (
                   <WhatsAppButton text={waMessages.covered(colony.name, s.date, nameOf(s.replacement_volunteer_id ?? s.volunteer_id), nameOf(s.original_volunteer_id))}>

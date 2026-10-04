@@ -141,6 +141,13 @@
       "when": 1791109117014,
       "tag": "0019_no_duplicate_weekly_shifts",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1791111186209,
+      "tag": "0020_keep_shift_and_low_stock_alert",
+      "breakpoints": true
     }
   ]
 }

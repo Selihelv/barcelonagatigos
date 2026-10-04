@@ -37,4 +37,8 @@ export const waMessages = {
     `📍 En la colonia\n🐾 ${who} ha llegado a ${colony} a las ${time}.\n¡Empezamos con las tareas del día!`,
   incident: (colony: string, title: string, description: string, who: string) =>
     `🚨 INCIDENCIA URGENTE\n📍 Colonia: ${colony}\n⚠️ ${title}${description ? `\n📝 ${description.slice(0, 200)}` : ""}\n👤 Avisa: ${who}\n\nPor favor, revisad los detalles en la app.`,
+  kept: (colony: string, date: string, who: string) =>
+    `👍 Ya no hace falta sustituto\n📍 Colonia: ${colony}\n📅 Fecha: ${longDate(date)}\n👤 ${who} mantiene su turno.`,
+  lowStock: (colony: string, items: { name: string; quantity: number | string; min_quantity: number | string; unit: string }[]) =>
+    `⚠️ Falta reposición en ${colony}\n${items.map((i) => `• ${i.name}: quedan ${Number(i.quantity)} ${i.unit} (mín. ${Number(i.min_quantity)})`).join("\n")}\n\n¿Alguien puede traer reposición? 🐾`,
 };
