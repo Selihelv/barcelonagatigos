@@ -150,7 +150,7 @@ function Today() {
     return (
       <button
         key={t.id}
-        disabled={!canDo}
+        disabled={!(canDo || isManager)}
         onClick={() => toggle.mutate({ taskId: t.id, done: !done, date })}
         className={cn(
           "card-soft flex w-full items-center gap-3 px-4 text-left transition-transform active:translate-y-0.5 disabled:cursor-default disabled:active:translate-y-0",

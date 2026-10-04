@@ -225,6 +225,13 @@
       "when": 1791128301374,
       "tag": "0031_admin_update_user_colonies",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1791133655342,
+      "tag": "0032_managers_toggle_daily_tasks",
+      "breakpoints": true
     }
   ]
 }
