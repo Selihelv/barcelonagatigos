@@ -45,13 +45,13 @@ function Inventory() {
   const [edit, setEdit] = useState<Item | "new" | null>(null);
 
   const adjust = useMutation({
-    mutationFn: async ({ id, quantity }: { id: string; quantity: number }) => {
-      const { error } = await supabase.from("colony_inventory").update({ quantity, updated_by: userId }).eq("id", id);
+    mutationFn: async ({ id, delta }: { id: string; delta: number }) => {
+      const { error } = await supabase.rpc("adjust_inventory_quantity", { _item_id: id, _delta: delta });
       if (error) throw error;
     },
-    onMutate: ({ id, quantity }) => {
+    onMutate: ({ id, delta }) => {
       qc.setQueryData(["inventory", colony.id], (old: Item[] | undefined) =>
-        (old ?? []).map((i) => (i.id === id ? { ...i, quantity } : i)),
+        (old ?? []).map((i) => (i.id === id ? { ...i, quantity: Math.max(0, Number(i.quantity) + delta) } : i)),
       );
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ["inventory", colony.id] }),
@@ -141,14 +141,14 @@ function Inventory() {
             )}
             <div className="mt-3 flex items-center justify-between gap-3">
               <Button size="icon" variant="outline" className="size-12 rounded-2xl" disabled={!canAdjust || q <= 0}
-                aria-label="Quitar uno" onClick={() => adjust.mutate({ id: i.id, quantity: Math.max(0, q - 1) })}>
+                aria-label="Quitar uno" onClick={() => adjust.mutate({ id: i.id, delta: -1 })}>
                 <Minus />
               </Button>
               <p className="text-center font-display text-3xl font-semibold">
                 {q} <span className="text-base text-muted-foreground">{i.unit}</span>
               </p>
               <Button size="icon" className="size-12 rounded-2xl" disabled={!canAdjust}
-                aria-label="Añadir uno" onClick={() => adjust.mutate({ id: i.id, quantity: q + 1 })}>
+                aria-label="Añadir uno" onClick={() => adjust.mutate({ id: i.id, delta: 1 })}>
                 <Plus />
               </Button>
             </div>

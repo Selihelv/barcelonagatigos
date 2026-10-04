@@ -110,10 +110,15 @@ export function ReportIncidentDialog({
     mutationFn: async () => {
       let photo_url: string | null = null;
       if (file) {
-        const ext = file.name.split(".").pop() || "jpg";
-        const path = `${colonyId}/${crypto.randomUUID()}.${ext}`;
-        const { error } = await supabase.storage.from("incident-photos").upload(path, file);
-        if (error) throw error;
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type))
+          throw new Error("La foto debe ser JPG, PNG o WebP");
+        if (file.size > 10 * 1024 * 1024) throw new Error("La foto es demasiado grande (máx. 10 MB)");
+        const blob = await compressImage(file);
+        const path = `${colonyId}/${crypto.randomUUID()}.jpg`;
+        const { error } = await supabase.storage
+          .from("incident-photos")
+          .upload(path, blob, { contentType: "image/jpeg" });
+        if (error) throw new Error("No se pudo subir la foto. Revisa tu conexión e inténtalo de nuevo.");
         photo_url = path;
       }
       const { error } = await supabase.from("incidents").insert({
@@ -374,4 +379,24 @@ export function IncidentDetailDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+async function compressImage(file: File, maxSide = 1600, quality = 0.8): Promise<Blob> {
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close?.();
+    const out = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", quality));
+    return out ?? file;
+  } catch {
+    return file;
+  }
 }

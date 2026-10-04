@@ -831,6 +831,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      adjust_inventory_quantity: {
+        Args: { _delta: number; _item_id: string }
+        Returns: number
+      }
       cover_shift: { Args: { _shift_id: string }; Returns: undefined }
       finish_visit: {
         Args: { _reopen?: boolean; _shift_id: string }
