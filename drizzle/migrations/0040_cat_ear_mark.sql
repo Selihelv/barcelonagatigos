@@ -1,0 +1,1 @@
+ALTER TABLE public.colony_cats ADD COLUMN ear_mark text NOT NULL DEFAULT 'none' CHECK (ear_mark IN ('none','left','right','both'));

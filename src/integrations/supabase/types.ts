@@ -170,6 +170,7 @@ export type Database = {
           created_at: string
           death_cause: string | null
           death_date: string | null
+          ear_mark: string
           gender: string
           id: string
           name: string
@@ -189,6 +190,7 @@ export type Database = {
           created_at?: string
           death_cause?: string | null
           death_date?: string | null
+          ear_mark?: string
           gender?: string
           id?: string
           name: string
@@ -208,6 +210,7 @@ export type Database = {
           created_at?: string
           death_cause?: string | null
           death_date?: string | null
+          ear_mark?: string
           gender?: string
           id?: string
           name?: string
