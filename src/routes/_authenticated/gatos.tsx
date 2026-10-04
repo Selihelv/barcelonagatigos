@@ -181,7 +181,10 @@ function CatDialog({ colonyId, cat, onClose }: { colonyId: string; cat: CatRow |
     release_date: cat?.release_date ?? "",
     death_date: cat?.death_date ?? "",
     death_cause: cat?.death_cause ?? "",
+    cer_enabled: cat?.cer_enabled ?? false,
   });
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const [tDraft, setTDraft] = useState<TDraft>({ description: "", start_date: todayIso, end_date: todayIso });
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const current = usePhoto(cat?.photo_url ?? null);
@@ -207,6 +210,8 @@ function CatDialog({ colonyId, cat, onClose }: { colonyId: string; cat: CatRow |
         if (error) throw error;
         photo_url = path;
       }
+      const cerOn = f.cer_enabled;
+      if (tDraft.description.trim() && tDraft.end_date < tDraft.start_date) throw new Error("La fecha de fin del tratamiento es anterior al inicio");
       const row = {
         colony_id: colonyId,
         name: f.name.trim().slice(0, 80),
@@ -216,17 +221,32 @@ function CatDialog({ colonyId, cat, onClose }: { colonyId: string; cat: CatRow |
         color_pattern: f.color_pattern.trim().slice(0, 100) || null,
         notes: f.notes.trim().slice(0, 1000) || null,
         photo_url,
-        capture_date: f.capture_date || null,
-        clinic: f.clinic.trim().slice(0, 120) || null,
-        sterilized_date: f.sterilized_date || null,
-        release_date: f.release_date || null,
+        cer_enabled: cerOn,
+        capture_date: cerOn ? f.capture_date || null : null,
+        clinic: cerOn ? f.clinic.trim().slice(0, 120) || null : null,
+        sterilized_date: cerOn ? f.sterilized_date || null : null,
+        release_date: cerOn ? f.release_date || null : null,
         death_date: f.status === "deceased" ? f.death_date || null : null,
         death_cause: f.status === "deceased" ? f.death_cause.trim().slice(0, 200) || null : null,
       };
-      const { error } = cat
-        ? await supabase.from("colony_cats").update(row).eq("id", cat.id)
-        : await supabase.from("colony_cats").insert(row);
-      if (error) throw error;
+      let catId = cat?.id;
+      if (cat) {
+        const { error } = await supabase.from("colony_cats").update(row).eq("id", cat.id);
+        if (error) throw error;
+      } else {
+        const { data, error } = await supabase.from("colony_cats").insert(row).select("id").single();
+        if (error) throw error;
+        catId = data.id;
+      }
+      if (tDraft.description.trim() && catId) {
+        const { error } = await supabase.from("cat_treatments").insert({
+          cat_id: catId, colony_id: colonyId, description: tDraft.description.trim().slice(0, 200),
+          start_date: tDraft.start_date, end_date: tDraft.end_date,
+        });
+        if (error) throw error;
+        qc.invalidateQueries({ queryKey: ["cat_treatments", catId] });
+        qc.invalidateQueries({ queryKey: ["treatments_today", colonyId] });
+      }
     },
     onSuccess: () => {
       toast.success(cat ? "Ficha actualizada" : "Gato añadido");
@@ -315,13 +335,13 @@ function CatDialog({ colonyId, cat, onClose }: { colonyId: string; cat: CatRow |
                 <Input type="date" value={f.release_date} onChange={(e) => setF({ ...f, release_date: e.target.value })} /></label>
               <label><span className="mb-1 block text-xs font-semibold">Clínica</span>
                 <Input value={f.clinic} maxLength={120} onChange={(e) => setF({ ...f, clinic: e.target.value })} /></label>
-            </div>
-          </details>
+            </div>}
+          </div>
           <label className="block">
             <span className="mb-1 block text-sm font-semibold">Notas</span>
             <Textarea rows={3} maxLength={1000} value={f.notes} placeholder="Carácter, cuidados…" onChange={(e) => setF({ ...f, notes: e.target.value })} />
           </label>
-          {cat && <Treatments cat={cat} />}
+          <Treatments cat={cat} draft={tDraft} setDraft={setTDraft} />
           <div className="flex gap-2">
             <Button className="flex-1" disabled={save.isPending} onClick={() => save.mutate()}>Guardar</Button>
             {cat && (
