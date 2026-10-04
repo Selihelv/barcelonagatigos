@@ -218,6 +218,13 @@
       "when": 1791127464292,
       "tag": "0030_managers_delete_incidents",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1791128301374,
+      "tag": "0031_admin_update_user_colonies",
+      "breakpoints": true
     }
   ]
 }
