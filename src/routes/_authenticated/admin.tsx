@@ -454,8 +454,8 @@ function AdminVolunteers() {
       <div key={sec.title} className="mt-6 space-y-3">
         <p className="font-display text-base font-semibold">{sec.title} <span className="text-sm text-muted-foreground">· {sec.rows.length}</span></p>
         {sec.rows.length === 0 && <p className="text-sm text-muted-foreground">Nadie todavía.</p>}
-        {sec.rows.map((p) => (
-          <div key={p.id} role="button" tabIndex={0} onClick={() => isAdmin && setEdit(p)} onKeyDown={(e) => isAdmin && e.key === "Enter" && setEdit(p)} className={cn("card-soft block w-full p-4", isAdmin && "cursor-pointer", " text-left", !p.active && "opacity-60")}>
+        {sec.rows.map((p) => { const can = isAdmin || roleOf(p.id) !== "admin"; return (
+          <div key={p.id} role="button" tabIndex={0} onClick={() => can && setEdit(p)} onKeyDown={(e) => can && e.key === "Enter" && setEdit(p)} className={cn("card-soft block w-full p-4", can && "cursor-pointer", " text-left", !p.active && "opacity-60")}>
             <div className="flex items-center justify-between gap-2">
               <p className="font-display text-lg font-semibold">{p.name}</p>
               <span className={cn("rounded-md px-2 py-0.5 text-xs font-bold", roleOf(p.id) === "admin" ? "bg-primary/15 text-primary" : "bg-secondary")}>
@@ -465,7 +465,7 @@ function AdminVolunteers() {
             <p className="text-sm text-muted-foreground">{p.pending_access ? "Sin acceso a la aplicación" : p.email}{!p.active && " · Inactivo"}</p>
             <p className="text-sm font-semibold">{cols(p.id).join(", ") || "Sin colonia"}</p>
             {p.phone && <p className="text-sm text-muted-foreground">📞 {p.phone}</p>}
-            {!p.active && isAdmin && (
+            {!p.active && can && (
               <Button
                 size="sm"
                 variant="outline"
@@ -477,7 +477,7 @@ function AdminVolunteers() {
               </Button>
             )}
           </div>
-        ))}
+        ); })}
       </div>
       ))}
       {edit && (
@@ -593,7 +593,7 @@ function VolunteerDialog({ profile, role, colonyDays, onClose }: { profile: Prof
   const [active, setActive] = useState(profile.active);
   const [r, setR] = useState(role);
   const [cols, setCols] = useState<ColonyDay[]>(colonyDays);
-  const { userId: meId } = useShell();
+  const { userId: meId, isAdmin } = useShell();
   const removeFn = useServerFn(deleteUser);
   const [confirmDel, setConfirmDel] = useState(false);
   const [accessEmail, setAccessEmail] = useState("");
@@ -616,7 +616,7 @@ function VolunteerDialog({ profile, role, colonyDays, onClose }: { profile: Prof
       const changed = cols.filter((c) => before.has(c.colony_id) && before.get(c.colony_id) !== c.weekday);
       if (add.length) {
         const { error: e } = await supabase.from("user_colonies").insert(
-          add.map((c) => ({ user_id: profile.id, colony_id: c.colony_id, shift_weekday: c.weekday === "none" ? null : Number(c.weekday) })),
+          add.map((c) => ({ user_id: profile.id, colony_id: c.colony_id, shift_weekday: !isAdmin || c.weekday === "none" ? null : Number(c.weekday) })),
         );
         if (e) throw e;
       }
@@ -624,12 +624,12 @@ function VolunteerDialog({ profile, role, colonyDays, onClose }: { profile: Prof
         const { error: e } = await supabase.from("user_colonies").delete().eq("user_id", profile.id).eq("colony_id", c.colony_id);
         if (e) throw e;
       }
-      for (const c of changed) {
+      for (const c of isAdmin ? changed : []) {
         const { error: e } = await supabase.from("user_colonies").update({ shift_weekday: c.weekday === "none" ? null : Number(c.weekday) })
           .eq("user_id", profile.id).eq("colony_id", c.colony_id);
         if (e) throw e;
       }
-      if (add.length || remove.length || changed.length) await scheduleWeekly(profile.id, cols);
+      if (isAdmin && (add.length || remove.length || changed.length)) await scheduleWeekly(profile.id, cols);
       if (r !== role) await saveRole({ data: { userId: profile.id, role: r } });
     },
     onSuccess: () => { toast.success("Guardado"); qc.invalidateQueries(); onClose(); },
@@ -656,11 +656,15 @@ function VolunteerDialog({ profile, role, colonyDays, onClose }: { profile: Prof
               <SelectContent>
                 <SelectItem value="volunteer">Voluntario</SelectItem>
                 <SelectItem value="coordinator">Coordinador / Gestor</SelectItem>
-                <SelectItem value="admin">Administrador</SelectItem>
+                {isAdmin && <SelectItem value="admin">Administrador</SelectItem>}
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5"><Label>Colonias y día de turno</Label><ColonyDayPicker value={cols} onChange={setCols} /></div>
+          {isAdmin ? (
+            <div className="space-y-1.5"><Label>Colonias y día de turno</Label><ColonyDayPicker value={cols} onChange={setCols} /></div>
+          ) : (
+            <div className="space-y-1.5"><Label>Colonias</Label><ColonyPicker value={cols} onChange={setCols} /><p className="text-xs text-muted-foreground">Los días de turno los asigna un administrador.</p></div>
+          )}
           <label className="flex items-center justify-between rounded-xl bg-card p-3 font-semibold">
             Cuenta activa <Switch checked={active} onCheckedChange={setActive} />
           </label>
@@ -673,7 +677,7 @@ function VolunteerDialog({ profile, role, colonyDays, onClose }: { profile: Prof
               <Button variant="mint" className="w-full" disabled={activation.isPending || !accessEmail || accessPassword.length < 8} onClick={() => activation.mutate()}>Crear acceso</Button>
             </div>
           )}
-          {profile.id !== meId && (
+          {isAdmin && profile.id !== meId && (
             confirmDel ? (
               <div className="space-y-2 rounded-xl bg-tomato/10 p-3">
                 <p className="text-sm font-semibold">¿Eliminar a {profile.name}? Ya no podrá entrar y se quitarán sus turnos futuros. Su nombre seguirá en el historial.</p>

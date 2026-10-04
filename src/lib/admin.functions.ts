@@ -10,6 +10,17 @@ async function assertAdmin(context: { supabase: any; userId: string }) {
   if (error || !data) throw new Error("No autorizado");
 }
 
+/** Admin, or coordinator acting on a non-admin target. Returns true if caller is admin. */
+async function assertCanManage(context: { supabase: any; userId: string }, targetId: string) {
+  const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+  if (isAdmin) return true;
+  const { data: isCoord } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "coordinator" });
+  if (!isCoord) throw new Error("No autorizado");
+  const { data: targetAdmin } = await context.supabase.rpc("has_role", { _user_id: targetId, _role: "admin" });
+  if (targetAdmin) throw new Error("Solo un administrador puede modificar a otro administrador");
+  return false;
+}
+
 const createSchema = z.object({
   email: z.union([z.string().trim().email().max(255), z.literal("")]),
   password: z.string().max(72),
@@ -98,7 +109,7 @@ export const activateVolunteer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => activateSchema.parse(d))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    await assertCanManage(context, data.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: pending, error: pendingError } = await supabaseAdmin
       .from("profiles")
@@ -165,7 +176,8 @@ export const setUserRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => roleSchema.parse(d))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    const callerAdmin = await assertCanManage(context, data.userId);
+    if (!callerAdmin && data.role === "admin") throw new Error("Solo un administrador puede asignar el rol de administrador");
     if (data.userId === context.userId && data.role !== "admin") {
       throw new Error("No puedes quitarte tu propio rol de administrador");
     }
