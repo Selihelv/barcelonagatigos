@@ -26,7 +26,7 @@ export function AdminHistory() {
         .from("daily_tasks")
         .select("*")
         .eq("colony_id", colony.id)
-        .eq("completed", true)
+        .or("completed.eq.true,skipped.eq.true")
         .gte("date", from.slice(0, 8) + "01")
         .lte("date", to);
       if (error) throw error;
@@ -62,7 +62,7 @@ export function AdminHistory() {
       <div className="space-y-3">
         {sorted.length === 0 && <Empty>No hay registros en estas fechas.</Empty>}
         {sorted.map(([day, info]) => {
-          const dailyDone = info.done.filter((d) => taskName.get(d.task_id)?.frequency !== "monthly").length;
+          const dailyDone = info.done.filter((d) => d.completed && taskName.get(d.task_id)?.frequency !== "monthly").length;
           return (
             <div key={day} className="card-soft p-4">
               <div className="flex items-center justify-between gap-2">
@@ -89,9 +89,10 @@ export function AdminHistory() {
               {info.done.length > 0 && (
                 <ul className="mt-2 space-y-0.5 border-t border-foreground/10 pt-2 text-sm">
                   {info.done.map((d) => (
-                    <li key={d.id}>
-                      ✓ {taskName.get(d.task_id)?.name ?? "Tarea"}
+                    <li key={d.id} className={cn(!d.completed && "text-tomato")}>
+                      {d.completed ? "✓" : "✕"} {taskName.get(d.task_id)?.name ?? "Tarea"}
                       {taskName.get(d.task_id)?.frequency === "monthly" && " (mensual)"}
+                      {!d.completed && " (no realizada)"}
                       <span className="text-muted-foreground"> · {name(d.completed_by)}</span>
                     </li>
                   ))}
