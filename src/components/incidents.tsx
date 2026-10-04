@@ -110,10 +110,15 @@ export function ReportIncidentDialog({
     mutationFn: async () => {
       let photo_url: string | null = null;
       if (file) {
-        const ext = file.name.split(".").pop() || "jpg";
-        const path = `${colonyId}/${crypto.randomUUID()}.${ext}`;
-        const { error } = await supabase.storage.from("incident-photos").upload(path, file);
-        if (error) throw error;
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type))
+          throw new Error("La foto debe ser JPG, PNG o WebP");
+        if (file.size > 10 * 1024 * 1024) throw new Error("La foto es demasiado grande (máx. 10 MB)");
+        const blob = await compressImage(file);
+        const path = `${colonyId}/${crypto.randomUUID()}.jpg`;
+        const { error } = await supabase.storage
+          .from("incident-photos")
+          .upload(path, blob, { contentType: "image/jpeg" });
+        if (error) throw new Error("No se pudo subir la foto. Revisa tu conexión e inténtalo de nuevo.");
         photo_url = path;
       }
       const { error } = await supabase.from("incidents").insert({

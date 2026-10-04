@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { WEEKDAYS } from "@/lib/labels";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
@@ -106,7 +105,6 @@ function Account() {
 }
 
 function MyWeekdays({ userId }: { userId: string }) {
-  const qc = useQueryClient();
   const rows = useQuery({
     queryKey: ["my_colonies", userId],
     queryFn: async () => {
@@ -118,41 +116,19 @@ function MyWeekdays({ userId }: { userId: string }) {
       return data;
     },
   });
-  const set = useMutation({
-    mutationFn: async ({ colonyId, v }: { colonyId: string; v: string }) => {
-      const { error } = await supabase.rpc("set_my_shift_weekday", {
-        _colony_id: colonyId,
-        _weekday: (v === "none" ? null : Number(v)) as number,
-      });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast.success("Día de turno actualizado");
-      qc.invalidateQueries();
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
   const list = rows.data ?? [];
   return (
     <div className="card-soft space-y-3 p-4">
       {list.length === 0 && <p className="text-sm text-muted-foreground">No estás en ninguna colonia.</p>}
       {list.map((r) => (
-        <div key={r.colony_id} className="space-y-1.5">
-          <Label>{r.colonies?.name ?? "Colonia"}</Label>
-          <Select
-            value={r.shift_weekday == null ? "none" : String(r.shift_weekday)}
-            onValueChange={(v) => set.mutate({ colonyId: r.colony_id, v })}
-            disabled={set.isPending}
-          >
-            <SelectTrigger className={field}><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">Sin día fijo</SelectItem>
-              {WEEKDAYS.map((d, i) => <SelectItem key={d} value={String(i)}>{d}</SelectItem>)}
-            </SelectContent>
-          </Select>
+        <div key={r.colony_id} className="flex items-center justify-between gap-3">
+          <span className="font-semibold">{r.colonies?.name ?? "Colonia"}</span>
+          <span className="text-sm text-muted-foreground">
+            {r.shift_weekday == null ? "Sin día fijo" : WEEKDAYS[r.shift_weekday]}
+          </span>
         </div>
       ))}
-      <p className="text-xs text-muted-foreground">Al cambiar el día, tus turnos futuros se mueven a ese día cada semana.</p>
+      <p className="text-xs text-muted-foreground">El día fijo de turno lo asigna un administrador.</p>
     </div>
   );
 }
