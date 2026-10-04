@@ -21,7 +21,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           description: string
-          end_date: string
+          end_date: string | null
           id: string
           start_date: string
         }
@@ -31,7 +31,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description: string
-          end_date?: string
+          end_date?: string | null
           id?: string
           start_date?: string
         }
@@ -41,7 +41,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string
-          end_date?: string
+          end_date?: string | null
           id?: string
           start_date?: string
         }
@@ -736,6 +736,7 @@ export type Database = {
           given_at: string
           given_by: string | null
           id: string
+          skipped: boolean
           treatment_id: string
         }
         Insert: {
@@ -744,6 +745,7 @@ export type Database = {
           given_at?: string
           given_by?: string | null
           id?: string
+          skipped?: boolean
           treatment_id: string
         }
         Update: {
@@ -752,6 +754,7 @@ export type Database = {
           given_at?: string
           given_by?: string | null
           id?: string
+          skipped?: boolean
           treatment_id?: string
         }
         Relationships: [
