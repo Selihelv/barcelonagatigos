@@ -57,21 +57,24 @@ function Today() {
   });
 
   const toggle = useMutation({
-    mutationFn: async ({ taskId, done, date }: { taskId: string; done: boolean; date: string }) => {
+    mutationFn: async ({ taskId, done, date, skipped = false }: { taskId: string; done: boolean; date: string; skipped?: boolean }) => {
+      const mark = done || skipped;
       const { error } = await supabase.from("daily_tasks").upsert(
         {
           colony_id: colony.id,
           task_id: taskId,
           date,
           completed: done,
-          completed_by: done ? userId : null,
-          completed_at: done ? new Date().toISOString() : null,
+          skipped,
+          completed_by: mark ? userId : null,
+          completed_at: mark ? new Date().toISOString() : null,
         },
         { onConflict: "task_id,date" },
       );
       if (error) throw error;
     },
-    onMutate: ({ taskId, done, date }) => {
+    onMutate: ({ taskId, done, date, skipped = false }) => {
+      const mark = done || skipped;
       // Optimistic: show the change instantly, even without coverage.
       qc.setQueryData(["daily", colony.id, today], (old: typeof daily.data) => {
         const rest = (old ?? []).filter((d) => !(d.task_id === taskId && d.date === date));
@@ -83,8 +86,9 @@ function Today() {
             task_id: taskId,
             date,
             completed: done,
-            completed_by: done ? userId : null,
-            completed_at: done ? new Date().toISOString() : null,
+            skipped,
+            completed_by: mark ? userId : null,
+            completed_at: mark ? new Date().toISOString() : null,
           } as NonNullable<typeof daily.data>[number],
         ];
       });
@@ -158,29 +162,48 @@ function Today() {
   const renderTask = (t: (typeof activeTasks)[number], map: typeof doneMap, date: string) => {
     const d = map.get(t.id);
     const done = !!d?.completed;
+    const skipped = !done && !!d?.skipped;
+    const can = canDo || isManager;
     return (
-      <button
-        key={t.id}
-        disabled={!(canDo || isManager)}
-        onClick={() => toggle.mutate({ taskId: t.id, done: !done, date })}
-        className={cn(
-          "card-soft flex w-full items-center gap-3 px-4 text-left transition-transform active:translate-y-0.5 disabled:cursor-default disabled:active:translate-y-0",
-          done ? "py-2 opacity-75" : "py-3.5",
-        )}
-      >
-        <span
+      <div key={t.id} className={cn("card-soft flex w-full items-center gap-2 pr-2", (done || skipped) && "opacity-75")}>
+        <button
+          disabled={!can}
+          onClick={() => toggle.mutate({ taskId: t.id, done: !done, date })}
           className={cn(
-            "grid size-7 shrink-0 place-items-center rounded-full transition-colors",
-            done ? "bg-mint text-mint-foreground" : "border-2 border-foreground/15",
+            "flex min-w-0 flex-1 items-center gap-3 pl-4 text-left transition-transform active:translate-y-0.5 disabled:cursor-default disabled:active:translate-y-0",
+            done || skipped ? "py-2" : "py-3.5",
           )}
         >
-          {done && <Check className="size-4" strokeWidth={3.5} />}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className={cn("font-semibold", done && "text-foreground/40 line-through")}>{t.name}</span>
-          {done && d?.completed_by && !isHidden(d.completed_by) && <span className="ml-2 text-xs text-muted-foreground">· {name(d.completed_by)}</span>}
-        </span>
-      </button>
+          <span
+            className={cn(
+              "grid size-7 shrink-0 place-items-center rounded-full transition-colors",
+              done ? "bg-mint text-mint-foreground" : skipped ? "bg-tomato text-primary-foreground" : "border-2 border-foreground/15",
+            )}
+          >
+            {done && <Check className="size-4" strokeWidth={3.5} />}
+            {skipped && <X className="size-4" strokeWidth={3.5} />}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className={cn("font-semibold", done && "text-foreground/40 line-through")}>{t.name}</span>
+            {skipped && <span className="ml-2 text-xs font-bold text-tomato">No realizada</span>}
+            {(done || skipped) && d?.completed_by && !isHidden(d.completed_by) && <span className="ml-2 text-xs text-muted-foreground">· {name(d.completed_by)}</span>}
+          </span>
+        </button>
+        {can && !done && (
+          <button
+            type="button"
+            aria-label={skipped ? "Quitar «No realizada»" : "Marcar como no realizada"}
+            title={skipped ? "Quitar «No realizada»" : "No se pudo hacer"}
+            onClick={() => toggle.mutate({ taskId: t.id, done: false, skipped: !skipped, date })}
+            className={cn(
+              "grid size-9 shrink-0 place-items-center rounded-full transition-colors",
+              skipped ? "bg-tomato/15 text-tomato" : "text-muted-foreground hover:bg-secondary",
+            )}
+          >
+            <X className="size-4" />
+          </button>
+        )}
+      </div>
     );
   };
 
@@ -284,7 +307,8 @@ function Today() {
                           text={waMessages.recap(
                             colony.name, today, name(s.volunteer_id), hm(s.arrived_at), hm(completedAt),
                             activeTasks.filter((t) => doneMap.get(t.id)?.completed).map((t) => t.name),
-                            activeTasks.filter((t) => !doneMap.get(t.id)?.completed).map((t) => t.name),
+                            activeTasks.filter((t) => !doneMap.get(t.id)?.completed && !doneMap.get(t.id)?.skipped).map((t) => t.name),
+                            activeTasks.filter((t) => !doneMap.get(t.id)?.completed && doneMap.get(t.id)?.skipped).map((t) => t.name),
                           )}
                         >
                           📲 Enviar resumen de tareas por WhatsApp
