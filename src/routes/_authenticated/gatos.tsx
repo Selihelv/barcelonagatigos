@@ -21,7 +21,9 @@ const STATUS: Record<string, { label: string; tone: string }> = {
   treatment: { label: "En tratamiento", tone: "bg-sun/30 text-sun-foreground" },
   adopted: { label: "Adoptado / acogida", tone: "bg-sky/20 text-sky" },
   missing: { label: "Desaparecido", tone: "bg-tomato/15 text-tomato" },
+  deceased: { label: "🌈 En el arcoíris", tone: "bg-secondary text-muted-foreground" },
 };
+const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString("es-ES") : null);
 const GENDER: Record<string, string> = { male: "Macho", female: "Hembra", unknown: "Sexo desconocido" };
 
 export const Route = createFileRoute("/_authenticated/gatos")({
@@ -57,7 +59,7 @@ function usePhoto(path: string | null) {
 
 function Cats() {
   const { colony, isManager: isAdmin } = useShell();
-  const [filter, setFilter] = useState<"all" | "resident" | "attention">("all");
+  const [filter, setFilter] = useState<"all" | "resident" | "attention" | "rainbow">("all");
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<CatRow | "new" | null>(null);
   const q = useQuery({
@@ -72,21 +74,37 @@ function Cats() {
   const term = search.trim().toLowerCase();
   const list = all
     .filter((c) =>
-      filter === "all" ? true : filter === "resident" ? c.status === "resident" : c.status === "treatment" || c.status === "missing",
+      filter === "rainbow" ? c.status === "deceased"
+      : c.status === "deceased" ? false
+      : filter === "all" ? true : filter === "resident" ? c.status === "resident" : c.status === "treatment" || c.status === "missing",
     )
     .filter((c) => !term || c.name.toLowerCase().includes(term) || (c.color_pattern ?? "").toLowerCase().includes(term));
+  const living = all.filter((c) => c.status === "resident" || c.status === "treatment" || c.status === "missing");
+  const sterPct = living.length ? Math.round((living.filter((c) => c.sterilized).length / living.length) * 100) : 0;
 
   return (
     <>
       <Link to="/hoy" className="mb-2 inline-flex items-center gap-1 text-sm font-semibold text-muted-foreground">
         <ArrowLeft className="size-4" /> Volver a Hoy
       </Link>
-      <SectionTitle right={<span className="font-display text-sm font-semibold text-muted-foreground">{all.length}</span>}>
+      <SectionTitle right={<span className="font-display text-sm font-semibold text-muted-foreground">{living.length}</span>}>
         Gatos de {colony.name}
       </SectionTitle>
+      {living.length > 0 && (
+        <div className="card-soft mb-3 p-3">
+          <div className="flex items-center justify-between text-sm font-bold">
+            <span>Esterilización (CER)</span>
+            <span className={sterPct >= 80 ? "text-mint" : "text-tomato"}>{sterPct}%</span>
+          </div>
+          <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-secondary">
+            <div className="h-full rounded-full bg-mint" style={{ width: `${sterPct}%` }} />
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">{living.filter((c) => c.sterilized).length} de {living.length} gatos en la colonia esterilizados</p>
+        </div>
+      )}
       <Input className="mb-3" placeholder="Buscar por nombre o color…" value={search} onChange={(e) => setSearch(e.target.value)} />
       <div className="mb-3 flex gap-2 overflow-x-auto">
-        {([["all", "Todos"], ["resident", "En la colonia"], ["attention", "Necesitan atención"]] as const).map(([k, l]) => (
+        {([["all", "Todos"], ["resident", "En la colonia"], ["attention", "Necesitan atención"], ["rainbow", "🌈 Arcoíris"]] as const).map(([k, l]) => (
           <button
             key={k}
             onClick={() => setFilter(k)}
@@ -94,6 +112,14 @@ function Cats() {
           >
             {l}
           </button>
+        ))}
+      </div>
+      {isAdmin && (
+        <Button className="mb-3 w-full" onClick={() => setEditing("new")}>+ Añadir gato</Button>
+      )}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {list.map((c) => (
+          <CatCard key={c.id} cat={c} isAdmin={isAdmin} onEdit={() => setEditing(c)} />
         ))}
       </div>
       {isAdmin && (
@@ -132,6 +158,14 @@ function CatCard({ cat, isAdmin, onEdit }: { cat: CatRow; isAdmin: boolean; onEd
           </span>
         </div>
         <p className="text-sm text-muted-foreground">{[GENDER[cat.gender], cat.color_pattern].filter(Boolean).join(" · ")}</p>
+        {(cat.capture_date || cat.sterilized_date || cat.release_date) && (
+          <p className="text-xs text-muted-foreground">
+            CER: {[cat.capture_date && `captura ${fmt(cat.capture_date)}`, cat.sterilized_date && `esterilizado ${fmt(cat.sterilized_date)}`, cat.release_date && `suelta ${fmt(cat.release_date)}`, cat.clinic].filter(Boolean).join(" · ")}
+          </p>
+        )}
+        {cat.status === "deceased" && (
+          <p className="text-xs text-muted-foreground">Falleció {fmt(cat.death_date) ?? ""}{cat.death_cause ? ` · ${cat.death_cause}` : ""}</p>
+        )}
         {cat.notes && <p className="whitespace-pre-wrap text-sm">{cat.notes}</p>}
       </div>
     </div>
@@ -147,6 +181,12 @@ function CatDialog({ colonyId, cat, onClose }: { colonyId: string; cat: CatRow |
     sterilized: cat?.sterilized ?? false,
     color_pattern: cat?.color_pattern ?? "",
     notes: cat?.notes ?? "",
+    capture_date: cat?.capture_date ?? "",
+    clinic: cat?.clinic ?? "",
+    sterilized_date: cat?.sterilized_date ?? "",
+    release_date: cat?.release_date ?? "",
+    death_date: cat?.death_date ?? "",
+    death_cause: cat?.death_cause ?? "",
   });
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -182,6 +222,12 @@ function CatDialog({ colonyId, cat, onClose }: { colonyId: string; cat: CatRow |
         color_pattern: f.color_pattern.trim().slice(0, 100) || null,
         notes: f.notes.trim().slice(0, 1000) || null,
         photo_url,
+        capture_date: f.capture_date || null,
+        clinic: f.clinic.trim().slice(0, 120) || null,
+        sterilized_date: f.sterilized_date || null,
+        release_date: f.release_date || null,
+        death_date: f.status === "deceased" ? f.death_date || null : null,
+        death_cause: f.status === "deceased" ? f.death_cause.trim().slice(0, 200) || null : null,
       };
       const { error } = cat
         ? await supabase.from("colony_cats").update(row).eq("id", cat.id)
@@ -253,10 +299,32 @@ function CatDialog({ colonyId, cat, onClose }: { colonyId: string; cat: CatRow |
             <span className="mb-1 block text-sm font-semibold">Color / pelaje</span>
             <Input value={f.color_pattern} maxLength={100} placeholder="Atigrado, negro, carey…" onChange={(e) => setF({ ...f, color_pattern: e.target.value })} />
           </label>
+          {f.status === "deceased" && (
+            <div className="grid grid-cols-2 gap-2 rounded-xl bg-secondary p-3">
+              <label><span className="mb-1 block text-sm font-semibold">Fecha de fallecimiento</span>
+                <Input type="date" value={f.death_date} onChange={(e) => setF({ ...f, death_date: e.target.value })} /></label>
+              <label><span className="mb-1 block text-sm font-semibold">Causa</span>
+                <Input value={f.death_cause} maxLength={200} onChange={(e) => setF({ ...f, death_cause: e.target.value })} /></label>
+            </div>
+          )}
+          <div className="space-y-2 rounded-xl bg-secondary p-3">
+            <p className="text-sm font-bold">Campaña CER</p>
+            <div className="grid grid-cols-2 gap-2">
+              <label><span className="mb-1 block text-xs font-semibold">Captura</span>
+                <Input type="date" value={f.capture_date} onChange={(e) => setF({ ...f, capture_date: e.target.value })} /></label>
+              <label><span className="mb-1 block text-xs font-semibold">Esterilización</span>
+                <Input type="date" value={f.sterilized_date} onChange={(e) => setF({ ...f, sterilized_date: e.target.value, sterilized: e.target.value ? true : f.sterilized })} /></label>
+              <label><span className="mb-1 block text-xs font-semibold">Suelta</span>
+                <Input type="date" value={f.release_date} onChange={(e) => setF({ ...f, release_date: e.target.value })} /></label>
+              <label><span className="mb-1 block text-xs font-semibold">Clínica</span>
+                <Input value={f.clinic} maxLength={120} onChange={(e) => setF({ ...f, clinic: e.target.value })} /></label>
+            </div>
+          </div>
           <label className="block">
             <span className="mb-1 block text-sm font-semibold">Notas</span>
-            <Textarea rows={3} maxLength={1000} value={f.notes} placeholder="Medicación, carácter, cuidados…" onChange={(e) => setF({ ...f, notes: e.target.value })} />
+            <Textarea rows={3} maxLength={1000} value={f.notes} placeholder="Carácter, cuidados…" onChange={(e) => setF({ ...f, notes: e.target.value })} />
           </label>
+          {cat && <Treatments cat={cat} />}
           <div className="flex gap-2">
             <Button className="flex-1" disabled={save.isPending} onClick={() => save.mutate()}>Guardar</Button>
             {cat && (
