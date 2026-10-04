@@ -86,11 +86,12 @@ export function VisitPhotos({ colonyId, userId, isManager }: { colonyId: string;
   });
 
   const pick = (f: File | undefined) => {
-    if (!f) return;
+    if (!f) return undefined;
     if (!["image/jpeg", "image/png", "image/webp"].includes(f.type)) return toast.error(tr("La foto debe ser JPG, PNG o WebP", "Photo must be JPG, PNG or WebP"));
     if (f.size > 10 * 1024 * 1024) return toast.error(tr("La foto es demasiado grande (máx. 10 MB)", "Photo is too large (max. 10 MB)"));
     setFile(f);
     setPreview(URL.createObjectURL(f));
+    return undefined;
   };
 
   const list = photos.data ?? [];
