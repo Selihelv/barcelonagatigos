@@ -25,9 +25,9 @@ import { isoDate, parseIso } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
 const DOT: Record<string, string> = {
-  scheduled: "bg-primary",
+  scheduled: "bg-mint",
   covered: "bg-mint",
-  needs_replacement: "bg-tomato",
+  needs_replacement: "bg-sun",
   cancelled: "bg-foreground/20",
 };
 
@@ -76,6 +76,29 @@ export function ShiftCalendar() {
     },
     onError: (e: Error) => toast.error(e.message),
   });
+  const claim = useMutation({
+    mutationFn: async (date: string) => {
+      const { error } = await supabase.rpc("claim_day", { _colony_id: colony.id, _date: date });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success(tr("¡Gracias! Te has apuntado a este día.", "Thanks! You've signed up for this day."));
+      qc.invalidateQueries({ queryKey: ["shifts", colony.id] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const cover = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc("cover_shift", { _shift_id: id });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success(tr("¡Gracias! Cubres este turno.", "Thanks! You're covering this shift."));
+      qc.invalidateQueries({ queryKey: ["shifts", colony.id] });
+      qc.invalidateQueries({ queryKey: ["shift_changes", colony.id] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [selected, setSelected] = useState(isoDate());
   const gridStart = startOfWeek(month, { weekStartsOn: 1 });
@@ -114,6 +137,15 @@ export function ShiftCalendar() {
   const days = eachDayOfInterval({ start: gridStart, end: gridEnd });
   const today = isoDate();
   const dayShifts = byDay.get(selected) ?? [];
+  const dayState = (key: string): "empty" | "need" | undefined => {
+    if (key < today || shifts.isLoading) return undefined;
+    const list = byDay.get(key) ?? [];
+    if (list.length === 0) return "empty";
+    if (!list.some((s) => s.status === "scheduled" || s.status === "covered")) return "need";
+    return undefined;
+  };
+  const selState = dayState(selected);
+  const selLabel = format(parseIso(selected), tr("EEEE d 'de' MMMM", "EEEE d MMMM"), { locale: dl });
 
   return (
     <>
@@ -134,6 +166,7 @@ export function ShiftCalendar() {
           {days.map((d) => {
             const key = isoDate(d);
             const list = byDay.get(key) ?? [];
+            const st = isSameMonth(d, month) ? dayState(key) : undefined;
             return (
               <button
                 key={key}
@@ -141,17 +174,21 @@ export function ShiftCalendar() {
                 className={cn(
                   "flex aspect-square flex-col items-center justify-center gap-1 rounded-xl font-display text-sm font-semibold transition-colors",
                   !isSameMonth(d, month) && "opacity-30",
-                  key === today && "ring-2 ring-primary",
-                  key === selected ? "bg-primary text-primary-foreground" : "text-foreground",
+                  "text-foreground",
+                  st === "empty" && "bg-tomato/15 text-tomato border-2 border-dashed border-tomato/60",
+                  st === "need" && "bg-sun/30 border-2 border-sun",
+                  key === today && "underline decoration-2 underline-offset-2 decoration-primary",
+                  key === selected && "ring-[3px] ring-foreground ring-offset-1 ring-offset-card",
                 )}
               >
                 {format(d, "d")}
+                {st === "empty" && list.length === 0 && <span className="text-[10px] leading-none">⚠️</span>}
                 <span className="flex h-1.5 gap-0.5">
                   {list.slice(0, 3).map((s) => {
                     const v = visitOf(s);
                     const dot = v === "completed" ? "bg-mint" : v === "present" ? "bg-sky" : DOT[s.status];
                     return (
-                      <span key={s.id} className={cn("size-1.5 rounded-full", key === selected ? "bg-primary-foreground" : dot)} />
+                      <span key={s.id} className={cn("size-1.5 rounded-full", dot)} />
                     );
                   })}
                 </span>
@@ -161,10 +198,10 @@ export function ShiftCalendar() {
         </div>
         <div className="mt-3 flex flex-wrap gap-3 text-xs font-semibold text-muted-foreground">
           {[
-            { label: tr("Programado", "Scheduled"), dot: "bg-primary", chip: "bg-primary/10 text-primary" },
-            { label: tr("En la colonia", "At the colony"), dot: "bg-sky", chip: "bg-sky/20 text-sky" },
-            { label: tr("Visita completada", "Visit completed"), dot: "bg-mint", chip: "bg-mint/20 text-mint" },
-            { label: tr("Busca sustituto", "Needs cover"), dot: "bg-tomato", chip: "bg-tomato/10 text-tomato" },
+            { label: tr("Cubierto", "Covered"), dot: "bg-mint", chip: "bg-mint/20 text-foreground" },
+            { label: tr("En la colonia", "At the colony"), dot: "bg-sky", chip: "bg-sky/20 text-foreground" },
+            { label: tr("Busca sustituto", "Needs cover"), dot: "bg-sun", chip: "bg-sun/30 text-foreground" },
+            { label: tr("Sin cubrir", "Uncovered"), dot: "bg-tomato", chip: "bg-tomato/15 text-tomato" },
           ].map((l) => (
             <span key={l.label} className={cn("flex items-center gap-1.5 rounded-full px-2.5 py-1", l.chip)}>
               <span className={cn("size-2 rounded-full", l.dot)} />
@@ -175,10 +212,22 @@ export function ShiftCalendar() {
       </div>
 
       <SectionTitle>
-        <span className="capitalize">{format(parseIso(selected), tr("EEEE d 'de' MMMM", "EEEE d MMMM"), { locale: dl })}</span>
+        <span className="capitalize">{selLabel}</span>
       </SectionTitle>
       <div className="space-y-3">
-        {dayShifts.length === 0 && <Empty>{tr("No hay turnos este día.", "No shifts this day.")}</Empty>}
+        {selState === "empty" && (
+          <div className="rounded-3xl border-2 border-dashed border-tomato/60 bg-tomato/10 p-4 space-y-3">
+            <p className="font-display text-lg font-semibold text-tomato">⚠️ {tr("Día sin cubrir", "Uncovered day")}</p>
+            <p className="text-sm">{tr("No hay ningún voluntario para este día. ¿Puedes ir tú?", "No volunteer for this day yet. Can you go?")}</p>
+            <Button size="lg" className="w-full" disabled={claim.isPending} onClick={() => claim.mutate(selected)}>
+              🐾 {tr("Apuntarme a este día", "Sign me up for this day")}
+            </Button>
+            <WhatsAppButton text={tr(`⚠️ ¡Atención! El ${selLabel} no hay nadie para ir a la colonia ${colony.name}. ¿Alguien puede? Apúntate en la app 🐾`, `⚠️ Heads up! On ${selLabel} nobody is going to the ${colony.name} colony. Can anyone go? Sign up in the app 🐾`)}>
+              📲 {tr("Avisar al grupo de WhatsApp", "Notify WhatsApp group")}
+            </WhatsAppButton>
+          </div>
+        )}
+        {dayShifts.length === 0 && selState !== "empty" && <Empty>{tr("No hay turnos este día.", "No shifts this day.")}</Empty>}
         {dayShifts.map((s) => (
           <ShiftCard
             key={s.id}
@@ -196,6 +245,11 @@ export function ShiftCalendar() {
                     {tr("Pedir sustitución", "Request cover")}
                   </Button>
                 ) : null}
+                {s.status === "needs_replacement" && s.date >= today && (s.original_volunteer_id ?? s.volunteer_id) !== userId && (
+                  <Button size="lg" className="w-full" disabled={cover.isPending} onClick={() => cover.mutate(s.id)}>
+                    🐾 {tr("Me ofrezco para cubrirlo", "I'll cover it")}
+                  </Button>
+                )}
                 {s.status === "needs_replacement" && s.date >= today && (isAdmin || (s.original_volunteer_id ?? s.volunteer_id) === userId) && (
                   <>
                     <Button variant="outline" size="lg" className="w-full" disabled={keep.isPending} onClick={() => keep.mutate(s.id)}>
