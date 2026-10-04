@@ -406,17 +406,21 @@ function Treatments({ cat, draft: f, setDraft: setF }: { cat: CatRow | null; dra
       <p className="text-sm font-bold">💊 Tratamientos (aparecen como tarea en Hoy)</p>
       {(q.data ?? []).map((t) => (
         <div key={t.id} className="flex items-center justify-between gap-2 text-sm">
-          <span><b>{t.description}</b> · {fmt(t.start_date)} → {fmt(t.end_date)}</span>
+          <span><b>{t.description}</b> · {fmt(t.start_date)} → {fmt(t.end_date) ?? "continuo"}</span>
           <button aria-label="Eliminar tratamiento" onClick={() => del.mutate(t.id)} className="p-1 text-muted-foreground"><Trash2 className="size-4" /></button>
         </div>
       ))}
       <Input placeholder="Antibiótico en paté, 1 vez al día" maxLength={200} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
       <div className="grid grid-cols-2 gap-2">
         <div><span className="mb-1 block text-xs font-semibold">Desde</span>
-          <Input type="date" value={f.start_date} onChange={(e) => setF({ ...f, start_date: e.target.value, end_date: f.end_date < e.target.value ? e.target.value : f.end_date })} /></div>
-        <div><span className="mb-1 block text-xs font-semibold">Hasta</span>
-          <Input type="date" min={f.start_date} value={f.end_date} onChange={(e) => setF({ ...f, end_date: e.target.value })} /></div>
+          <Input type="date" value={f.start_date} onChange={(e) => setF({ ...f, start_date: e.target.value, end_date: f.end_date && f.end_date < e.target.value ? e.target.value : f.end_date })} /></div>
+        <div><span className="mb-1 block text-xs font-semibold">Hasta (vacío = sin fin)</span>
+          <Input type="date" min={f.start_date} value={f.end_date} disabled={!f.end_date && f.noEnd} onChange={(e) => setF({ ...f, end_date: e.target.value })} /></div>
       </div>
+      <label className="flex items-center justify-between text-sm font-semibold">
+        <span>Sin fecha de fin (continuo)</span>
+        <Switch checked={f.noEnd} onCheckedChange={(v) => setF({ ...f, noEnd: v, end_date: v ? "" : f.start_date })} />
+      </label>
       {cat ? (
         <Button size="sm" variant="outline" disabled={add.isPending} onClick={() => add.mutate()}>+ Añadir tratamiento</Button>
       ) : (
