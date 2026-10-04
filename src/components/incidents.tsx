@@ -279,6 +279,20 @@ export function IncidentDetailDialog({
     },
     onError: (e: Error) => toast.error(e.message),
   });
+  const remove = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.from("incidents").delete().eq("id", incident!.id).select("id");
+      if (error) throw error;
+      if (!data?.length) throw new Error("No tienes permiso para eliminar esta incidencia");
+      if (incident!.photo_url) await supabase.storage.from("incident-photos").remove([incident!.photo_url]);
+    },
+    onSuccess: () => {
+      toast.success("Incidencia eliminada");
+      qc.invalidateQueries({ queryKey: ["incidents"] });
+      onClose();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   if (!incident) return null;
   const setStatus = (s: Enums["incident_status"]) =>
@@ -374,6 +388,16 @@ export function IncidentDetailDialog({
                 </Button>
               ))}
             </div>
+            <Button
+              variant="outline"
+              className="w-full border-destructive text-destructive"
+              disabled={remove.isPending}
+              onClick={() => {
+                if (confirm(`¿Eliminar la incidencia «${incident.title}»? No se puede deshacer.`)) remove.mutate();
+              }}
+            >
+              Eliminar incidencia
+            </Button>
           </div>
         )}
       </DialogContent>

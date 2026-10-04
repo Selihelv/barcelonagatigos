@@ -211,6 +211,13 @@
       "when": 1791123237220,
       "tag": "0029_prelaunch_fixes",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1791127464292,
+      "tag": "0030_managers_delete_incidents",
+      "breakpoints": true
     }
   ]
 }

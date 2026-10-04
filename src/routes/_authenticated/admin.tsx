@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { addDays, format } from "date-fns";
 import { es } from "date-fns/locale";
-import { ArrowLeft, Pencil, Plus } from "lucide-react";
+import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Empty, SectionTitle, useShell } from "@/components/AppShell";
@@ -313,6 +313,17 @@ function AdminTasks() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["tasks", colony.id] }),
     onError,
   });
+  const remove = useMutation({
+    mutationFn: async (t: Task) => {
+      const { error } = await supabase.from("tasks").delete().eq("id", t.id);
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("Tarea eliminada"); qc.invalidateQueries({ queryKey: ["tasks", colony.id] }); },
+    onError,
+  });
+  const askRemove = (t: Task) => {
+    if (confirm(`¿Eliminar la tarea «${t.name}»? Se borrará también su historial de marcas.`)) remove.mutate(t);
+  };
   return (
     <>
       <div className="mt-4 flex items-center justify-between">
@@ -330,6 +341,7 @@ function AdminTasks() {
             </div>
             <Switch checked={t.active} onCheckedChange={() => toggle.mutate(t)} aria-label="Activa" />
             <Button variant="ghost" size="icon" onClick={() => setEdit(t)} aria-label="Editar"><Pencil /></Button>
+            <Button variant="ghost" size="icon" className="text-destructive" onClick={() => askRemove(t)} aria-label="Eliminar"><Trash2 /></Button>
           </div>
         ))}
       </div>
@@ -344,6 +356,7 @@ function AdminTasks() {
             </div>
             <Switch checked={t.active} onCheckedChange={() => toggle.mutate(t)} aria-label="Activa" />
             <Button variant="ghost" size="icon" onClick={() => setEdit(t)} aria-label="Editar"><Pencil /></Button>
+            <Button variant="ghost" size="icon" className="text-destructive" onClick={() => askRemove(t)} aria-label="Eliminar"><Trash2 /></Button>
           </div>
         ))}
       </div>
