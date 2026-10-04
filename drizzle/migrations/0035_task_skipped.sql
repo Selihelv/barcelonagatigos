@@ -1,0 +1,1 @@
+ALTER TABLE public.daily_tasks ADD COLUMN IF NOT EXISTS skipped boolean NOT NULL DEFAULT false;

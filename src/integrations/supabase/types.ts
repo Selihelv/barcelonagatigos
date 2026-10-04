@@ -338,6 +338,7 @@ export type Database = {
           completed_by: string | null
           date: string
           id: string
+          skipped: boolean
           task_id: string
         }
         Insert: {
@@ -347,6 +348,7 @@ export type Database = {
           completed_by?: string | null
           date: string
           id?: string
+          skipped?: boolean
           task_id: string
         }
         Update: {
@@ -356,6 +358,7 @@ export type Database = {
           completed_by?: string | null
           date?: string
           id?: string
+          skipped?: boolean
           task_id?: string
         }
         Relationships: [
