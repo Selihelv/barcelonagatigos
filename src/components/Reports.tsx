@@ -81,8 +81,8 @@ export function Reports() {
         ["Incidencias resueltas", inc.filter((x) => x.status === "resolved").length],
         [], ["ASISTENCIA"], ["Voluntario", "Turnos", "Visitas realizadas"],
         ...[...byVol.entries()].map(([id, v]) => [name(id) || "Usuario suprimido", v.total, v.visited]),
-        [], ["CENSO"], ["Nombre", "Estado", "Esterilizado", "Captura", "Esterilización", "Suelta", "Clínica", "Fallecimiento", "Causa"],
-        ...c.map((x) => [x.name, STATUS[x.status] ?? x.status, x.sterilized ? "Sí" : "No", x.capture_date, x.sterilized_date, x.release_date, x.clinic, x.death_date, x.death_cause]),
+        [], ["CENSO"], ["Nombre", "Estado", "Esterilizado", "Oreja marcada", "Captura", "Esterilización", "Suelta", "Clínica", "Fallecimiento", "Causa"],
+        ...c.map((x) => [x.name, STATUS[x.status] ?? x.status, x.sterilized ? "Sí" : "No", ({ left: "Izquierda", right: "Derecha", both: "Ambas" } as Record<string, string>)[x.ear_mark] ?? "", x.capture_date, x.sterilized_date, x.release_date, x.clinic, x.death_date, x.death_cause]),
         [], ["INCIDENCIAS"], ["Fecha", "Título", "Prioridad", "Estado"],
         ...inc.map((x) => [x.created_at.slice(0, 10), x.title, x.priority, x.status]),
       ];
