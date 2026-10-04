@@ -14,6 +14,58 @@ export type Database = {
   }
   public: {
     Tables: {
+      cat_notes: {
+        Row: {
+          body: string | null
+          cat_id: string
+          colony_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          photo_url: string | null
+        }
+        Insert: {
+          body?: string | null
+          cat_id: string
+          colony_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          photo_url?: string | null
+        }
+        Update: {
+          body?: string | null
+          cat_id?: string
+          colony_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          photo_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cat_notes_cat_id_fkey"
+            columns: ["cat_id"]
+            isOneToOne: false
+            referencedRelation: "colony_cats"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cat_notes_colony_id_fkey"
+            columns: ["colony_id"]
+            isOneToOne: false
+            referencedRelation: "colonies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cat_notes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cat_treatments: {
         Row: {
           cat_id: string
