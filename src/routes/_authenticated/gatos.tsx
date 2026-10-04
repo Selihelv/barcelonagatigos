@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { CatDetail } from "@/components/CatDetail";
 
 type CatRow = Tables<"colony_cats">;
 
@@ -63,10 +64,12 @@ function Cats() {
   const tr = useT();
   const LB = useLabels();
   const dl = useDateLocale();
-  const { colony, isManager: isAdmin } = useShell();
+  const { colony, isManager: isAdmin, userId } = useShell();
+  const en = useLang() === "en";
   const [filter, setFilter] = useState<"all" | "resident" | "attention" | "rainbow">("all");
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<CatRow | "new" | null>(null);
+  const [viewing, setViewing] = useState<string | null>(null);
   const q = useQuery({
     queryKey: ["cats", colony.id],
     queryFn: async () => {
@@ -76,6 +79,7 @@ function Cats() {
     },
   });
   const all = q.data ?? [];
+  const viewCat = viewing ? all.find((c) => c.id === viewing) ?? null : null;
   const term = search.trim().toLowerCase();
   const list = all
     .filter((c) =>
@@ -126,16 +130,29 @@ function Cats() {
       )}
       <div className="grid gap-3 sm:grid-cols-2">
         {list.map((c) => (
-          <CatCard key={c.id} cat={c} isAdmin={isAdmin} onEdit={() => setEditing(c)} />
+          <CatCard key={c.id} cat={c} isAdmin={isAdmin} onEdit={() => setEditing(c)} onOpen={() => setViewing(c.id)} />
         ))}
       </div>
       {!q.isLoading && list.length === 0 && <Empty>{tr("No hay gatos en esta lista todavía.", "No cats in this list yet.")}</Empty>}
+      {viewCat && (() => {
+        const st = STATUS[viewCat.status] ?? STATUS.resident;
+        return (
+          <CatDetail
+            cat={viewCat} colonyName={colony.name} userId={userId} isManager={isAdmin}
+            statusLabel={en ? st.en : st.label} statusTone={st.tone}
+            genderLabel={(en ? GENDER_EN : GENDER)[viewCat.gender] ?? ""}
+            fmt={fmt}
+            onEdit={() => { setViewing(null); setEditing(viewCat); }}
+            onClose={() => setViewing(null)}
+          />
+        );
+      })()}
       {editing && <CatDialog colonyId={colony.id} cat={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
     </>
   );
 }
 
-function CatCard({ cat, isAdmin, onEdit }: { cat: CatRow; isAdmin: boolean; onEdit: () => void }) {
+function CatCard({ cat, isAdmin, onEdit, onOpen }: { cat: CatRow; isAdmin: boolean; onEdit: () => void; onOpen: () => void }) {
   const tr = useT();
   const LB = useLabels();
   const dl = useDateLocale();
@@ -143,7 +160,7 @@ function CatCard({ cat, isAdmin, onEdit }: { cat: CatRow; isAdmin: boolean; onEd
   const url = usePhoto(cat.photo_url);
   const st = STATUS[cat.status] ?? { label: "En la colonia", en: "At the colony", tone: "bg-mint/20 text-mint" };
   return (
-    <div className="card-soft overflow-hidden">
+    <div role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => e.key === "Enter" && onOpen()} className="card-soft cursor-pointer overflow-hidden">
       <div className="grid aspect-[4/3] place-items-center bg-secondary">
         {url ? <img src={url} alt={cat.name} className="size-full object-cover" /> : <Cat className="size-12 text-muted-foreground" />}
       </div>
@@ -151,7 +168,7 @@ function CatCard({ cat, isAdmin, onEdit }: { cat: CatRow; isAdmin: boolean; onEd
         <div className="flex items-start justify-between gap-2">
           <p className="font-display text-lg leading-tight font-semibold">{cat.name}</p>
           {isAdmin && (
-            <button aria-label={tr("Editar gato", "Edit cat")} onClick={onEdit} className="p-1 text-muted-foreground"><Pencil className="size-4" /></button>
+            <button aria-label={tr("Editar gato", "Edit cat")} onClick={(e) => { e.stopPropagation(); onEdit(); }} className="p-1 text-muted-foreground"><Pencil className="size-4" /></button>
           )}
         </div>
         <div className="flex flex-wrap gap-1">
@@ -169,7 +186,8 @@ function CatCard({ cat, isAdmin, onEdit }: { cat: CatRow; isAdmin: boolean; onEd
         {cat.status === "deceased" && (
           <p className="text-xs text-muted-foreground">{tr("Falleció", "Died")} {fmt(cat.death_date) ?? ""}{cat.death_cause ? ` · ${cat.death_cause}` : ""}</p>
         )}
-        {cat.notes && <p className="whitespace-pre-wrap text-sm">{cat.notes}</p>}
+        {cat.notes && <p className="line-clamp-2 whitespace-pre-wrap text-sm">{cat.notes}</p>}
+        <p className="text-xs font-bold text-primary">{tr("Ver ficha completa →", "See full profile →")}</p>
       </div>
     </div>
   );
