@@ -32,7 +32,7 @@ export const Route = createFileRoute("/_authenticated/hoy")({
 });
 
 function Today() {
-  const { colony, userId, isAdmin } = useShell();
+  const { colony, userId, isAdmin, isManager } = useShell();
   const today = isoDate();
   const monthStart = today.slice(0, 8) + "01";
   const qc = useQueryClient();
@@ -283,7 +283,7 @@ function Today() {
         )}
       </section>
 
-      <HandoverNotes colonyId={colony.id} userId={userId} isAdmin={isManager} />
+      <HandoverNotes colonyId={colony.id} userId={userId} isAdmin={isAdmin} />
 
 
       <SectionTitle
