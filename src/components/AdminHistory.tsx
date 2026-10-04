@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { useProfileMap, useShiftsRange, useTasks } from "@/lib/queries";
 import { isoDate, parseIso } from "@/lib/labels";
 import { cn } from "@/lib/utils";
+import { ColonyAlertsHistory } from "@/components/ColonyAlerts";
 
 export function AdminHistory() {
   const { colony } = useShell();
@@ -58,6 +59,8 @@ export function AdminHistory() {
           <Input type="date" className="h-11 bg-card" value={to} min={from} max={isoDate()} onChange={(e) => e.target.value && setTo(e.target.value)} />
         </div>
       </div>
+      <SectionTitle>Avisos de coordinación resueltos</SectionTitle>
+      <ColonyAlertsHistory colonyId={colony.id} />
       <SectionTitle>Historial de {colony.name}</SectionTitle>
       <div className="space-y-3">
         {sorted.length === 0 && <Empty>No hay registros en estas fechas.</Empty>}

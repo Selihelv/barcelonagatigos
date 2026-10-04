@@ -12,6 +12,7 @@ import { CatAlerts } from "@/components/CatAlerts";
 import { TreatmentsToday } from "@/components/TreatmentsToday";
 import { ColonyGuide } from "@/components/ColonyGuide";
 import { VisitPhotos } from "@/components/VisitPhotos";
+import { ColonyAlerts } from "@/components/ColonyAlerts";
 import { Button } from "@/components/ui/button";
 import { useIncidents, useIsHidden, useProfileMap, useShiftsRange, useTasks, type Incident } from "@/lib/queries";
 import { PRIORITY_ORDER, isoDate } from "@/lib/labels";
@@ -258,6 +259,7 @@ function Today() {
           {colony.description && <p className="text-sm text-muted-foreground">{colony.description}</p>}
         </section>
       )}
+      <ColonyAlerts colonyId={colony.id} userId={userId} isManager={isManager} />
       <CatAlerts colonyId={colony.id} />
       <section className="space-y-3">
         {todayShifts.length === 0 ? (
