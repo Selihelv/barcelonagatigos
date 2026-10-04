@@ -73,3 +73,21 @@ export function initials(name?: string | null) {
     .map((p) => p[0]!.toUpperCase())
     .join("");
 }
+
+export const WEEKDAYS_EN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+export const CATEGORY_LABEL_EN: Record<Enums["incident_category"], string> = {
+  sick_injured: "Sick/injured cat",
+  food_water: "Food or water",
+  infrastructure: "Infrastructure",
+  material: "Supplies",
+  behavior: "Cat behaviour",
+  other: "Other",
+};
+export const PRIORITY_LABEL_EN: Record<Enums["incident_priority"], string> = { normal: "Normal", important: "Important", urgent: "Urgent" };
+export const STATUS_LABEL_EN: Record<Enums["incident_status"], string> = { pending: "Pending", in_review: "In review", resolved: "Resolved" };
+export const SHIFT_STATUS_LABEL_EN: Record<Enums["shift_status"], string> = {
+  scheduled: "Scheduled",
+  needs_replacement: "Needs cover",
+  covered: "Covered",
+  cancelled: "Cancelled",
+};

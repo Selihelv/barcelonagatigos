@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
+import { useT, useLabels, useDateLocale, useLang, setLang } from "@/lib/i18n";
 import { format } from "date-fns";
-import { es } from "date-fns/locale";
 import { useProfileMap, type Shift } from "@/lib/queries";
 import { SHIFT_STATUS_LABEL, parseIso } from "@/lib/labels";
 import { cn } from "@/lib/utils";
@@ -31,32 +31,35 @@ export function ShiftCard({
   visit?: "completed" | "present" | undefined;
   action?: ReactNode;
 }) {
+  const tr = useT();
+  const LB = useLabels();
+  const dl = useDateLocale();
   const name = useProfileMap();
   const replaced = shift.original_volunteer_id && shift.original_volunteer_id !== shift.volunteer_id;
   const badge = visit === "completed"
-    ? { label: "Visita completada", style: "bg-mint/20 text-mint", border: "border-mint" }
+    ? { label: tr("Visita completada", "Visit completed"), style: "bg-mint/20 text-mint", border: "border-mint" }
     : visit === "present"
-      ? { label: "En la colonia", style: "bg-sky/20 text-sky", border: "border-sky" }
-      : { label: SHIFT_STATUS_LABEL[shift.status], style: STATUS_STYLE[shift.status], border: BORDER[shift.status] };
+      ? { label: tr("En la colonia", "At the colony"), style: "bg-sky/20 text-sky", border: "border-sky" }
+      : { label: LB.SHIFT_STATUS_LABEL[shift.status], style: STATUS_STYLE[shift.status], border: BORDER[shift.status] };
   return (
     <div className={cn("card-soft border-l-4 p-4", badge.border)}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           {showDate && (
             <p className="text-sm font-bold text-muted-foreground capitalize">
-              {format(parseIso(shift.date), "EEEE d MMM", { locale: es })}
+              {format(parseIso(shift.date), "EEEE d MMM", { locale: dl })}
             </p>
           )}
           {showCalendarReplacement && replaced && shift.status === "covered" ? (
             <>
-              <p className="font-semibold">{name(shift.original_volunteer_id)} · Solicitó cambio</p>
+              <p className="font-semibold">{name(shift.original_volunteer_id)} · {tr("Solicitó cambio", "Requested swap")}</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Sustituye: <b>{name(shift.replacement_volunteer_id ?? shift.volunteer_id)}</b>
+                {tr("Sustituye", "Covering")}: <b>{name(shift.replacement_volunteer_id ?? shift.volunteer_id)}</b>
               </p>
             </>
           ) : (
             <p className={cn("font-semibold", shift.status === "cancelled" && "line-through opacity-50")}>
-              {shift.status === "needs_replacement" ? `${name(shift.original_volunteer_id ?? shift.volunteer_id)} no puede asistir` : name(shift.volunteer_id)}
+              {shift.status === "needs_replacement" ? `${name(shift.original_volunteer_id ?? shift.volunteer_id)} ${tr("no puede asistir", "can't attend")}` : name(shift.volunteer_id)}
             </p>
           )}
         </div>
@@ -66,7 +69,7 @@ export function ShiftCard({
       </div>
       {!showCalendarReplacement && replaced && shift.status === "covered" && (
         <p className="mt-2 text-sm text-muted-foreground">
-          Original: <b>{name(shift.original_volunteer_id)}</b> · Sustituto: <b>{name(shift.replacement_volunteer_id)}</b>
+          Original: <b>{name(shift.original_volunteer_id)}</b> · {tr("Sustituto", "Cover")}: <b>{name(shift.replacement_volunteer_id)}</b>
         </p>
       )}
       {action && <div className="mt-3">{action}</div>}

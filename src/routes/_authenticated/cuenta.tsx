@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useT, useLabels, useDateLocale, useLang, setLang } from "@/lib/i18n";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { WEEKDAYS } from "@/lib/labels";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,6 +30,10 @@ export const Route = createFileRoute("/_authenticated/cuenta")({
 const field = "h-11 bg-card";
 
 function Account() {
+  const tr = useT();
+  const LB = useLabels();
+  const dl = useDateLocale();
+  const lang = useLang();
   const { profile, isAdmin } = useShell();
   const qc = useQueryClient();
   const [name, setName] = useState(profile.name);
@@ -48,7 +52,7 @@ function Account() {
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Datos guardados");
+      toast.success(tr("Datos guardados", "Details saved"));
       qc.invalidateQueries();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -56,14 +60,14 @@ function Account() {
 
   const changePw = useMutation({
     mutationFn: async () => {
-      if (!profile.email) throw new Error("Tu cuenta no tiene correo asociado");
+      if (!profile.email) throw new Error(tr("Tu cuenta no tiene correo asociado", "Your account has no email"));
       const { error: authErr } = await supabase.auth.signInWithPassword({ email: profile.email, password: current });
-      if (authErr) throw new Error("La contraseña actual no es correcta");
+      if (authErr) throw new Error(tr("La contraseña actual no es correcta", "Current password is incorrect"));
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Contraseña cambiada");
+      toast.success(tr("Contraseña cambiada", "Password changed"));
       setPassword("");
       setCurrent("");
       setConfirm("");
@@ -74,37 +78,50 @@ function Account() {
   return (
     <>
       <Link to="/hoy" className="card-soft mb-4 inline-flex items-center gap-2 px-3 py-2 text-sm font-semibold">
-        <ArrowLeft className="size-4" /> Volver
+        <ArrowLeft className="size-4" /> {tr("Volver", "Back")}
       </Link>
       <div className="card-soft space-y-3 p-4">
         <div>
-          <p className="text-sm text-muted-foreground">Correo</p>
+          <p className="text-sm text-muted-foreground">{tr("Correo", "Email")}</p>
           <p className="font-semibold">{profile.email}</p>
-          <p className="text-sm text-muted-foreground">{isAdmin ? "Administrador/a" : "Voluntario/a"}</p>
+          <p className="text-sm text-muted-foreground">{isAdmin ? tr("Administrador/a", "Administrator") : tr("Voluntario/a", "Volunteer")}</p>
         </div>
-        <div className="space-y-1.5"><Label>Nombre</Label><Input className={field} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} /></div>
-        <div className="space-y-1.5"><Label>Teléfono</Label><Input type="tel" className={field} maxLength={30} value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
-        <div className="space-y-1.5"><Label>Sobre mí</Label><Textarea className="bg-card" maxLength={500} value={bio} onChange={(e) => setBio(e.target.value)} /></div>
-        <Button size="xl" disabled={!name.trim() || save.isPending} onClick={() => save.mutate()}>Guardar</Button>
+        <div className="space-y-1.5"><Label>{tr("Nombre", "Name")}</Label><Input className={field} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} /></div>
+        <div className="space-y-1.5"><Label>{tr("Teléfono", "Phone")}</Label><Input type="tel" className={field} maxLength={30} value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
+        <div className="space-y-1.5"><Label>{tr("Sobre mí", "About me")}</Label><Textarea className="bg-card" maxLength={500} value={bio} onChange={(e) => setBio(e.target.value)} /></div>
+        <Button size="xl" disabled={!name.trim() || save.isPending} onClick={() => save.mutate()}>{tr("Guardar", "Save")}</Button>
       </div>
 
-      <SectionTitle>Mi día de turno</SectionTitle>
+      <SectionTitle>{tr("Idioma de la aplicación", "App language")}</SectionTitle>
+      <div className="card-soft grid grid-cols-2 gap-2 p-2">
+        {([["es", "Español"], ["en", "English"]] as const).map(([l, label]) => (
+          <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)}
+            className={"h-12 rounded-xl font-display font-semibold transition-colors " + (lang === l ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground")}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <SectionTitle>{tr("Mi día de turno", "My shift day")}</SectionTitle>
       <MyWeekdays userId={profile.id} />
 
-      <SectionTitle>Contraseña</SectionTitle>
+      <SectionTitle>{tr("Contraseña", "Password")}</SectionTitle>
       <div className="card-soft space-y-3 p-4">
-        <div className="space-y-1.5"><Label>Contraseña actual</Label><Input type="password" autoComplete="current-password" className={field} value={current} onChange={(e) => setCurrent(e.target.value)} /></div>
-        <div className="space-y-1.5"><Label>Nueva contraseña (mín. 8)</Label><Input type="password" autoComplete="new-password" className={field} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
-        <div className="space-y-1.5"><Label>Repite la nueva contraseña</Label><Input type="password" autoComplete="new-password" className={field} value={confirm} onChange={(e) => setConfirm(e.target.value)} /></div>
-        {confirm && confirm !== password && <p className="text-sm text-destructive">Las contraseñas no coinciden</p>}
-        <p className="text-xs text-muted-foreground">Si entras con Google, no necesitas contraseña.</p>
-        <Button size="lg" variant="outline" className="w-full" disabled={!current || password.length < 8 || password !== confirm || changePw.isPending} onClick={() => changePw.mutate()}>Cambiar contraseña</Button>
+        <div className="space-y-1.5"><Label>{tr("Contraseña actual", "Current password")}</Label><Input type="password" autoComplete="current-password" className={field} value={current} onChange={(e) => setCurrent(e.target.value)} /></div>
+        <div className="space-y-1.5"><Label>{tr("Nueva contraseña (mín. 8)", "New password (min. 8)")}</Label><Input type="password" autoComplete="new-password" className={field} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+        <div className="space-y-1.5"><Label>{tr("Repite la nueva contraseña", "Repeat new password")}</Label><Input type="password" autoComplete="new-password" className={field} value={confirm} onChange={(e) => setConfirm(e.target.value)} /></div>
+        {confirm && confirm !== password && <p className="text-sm text-destructive">{tr("Las contraseñas no coinciden", "Passwords do not match")}</p>}
+        <p className="text-xs text-muted-foreground">{tr("Si entras con Google, no necesitas contraseña.", "If you sign in with Google, you don't need a password.")}</p>
+        <Button size="lg" variant="outline" className="w-full" disabled={!current || password.length < 8 || password !== confirm || changePw.isPending} onClick={() => changePw.mutate()}>{tr("Cambiar contraseña", "Change password")}</Button>
       </div>
     </>
   );
 }
 
 function MyWeekdays({ userId }: { userId: string }) {
+  const tr = useT();
+  const LB = useLabels();
+  const dl = useDateLocale();
   const rows = useQuery({
     queryKey: ["my_colonies", userId],
     queryFn: async () => {
@@ -119,16 +136,16 @@ function MyWeekdays({ userId }: { userId: string }) {
   const list = rows.data ?? [];
   return (
     <div className="card-soft space-y-3 p-4">
-      {list.length === 0 && <p className="text-sm text-muted-foreground">No estás en ninguna colonia.</p>}
+      {list.length === 0 && <p className="text-sm text-muted-foreground">{tr("No estás en ninguna colonia.", "You are not in any colony.")}</p>}
       {list.map((r) => (
         <div key={r.colony_id} className="flex items-center justify-between gap-3">
           <span className="font-semibold">{r.colonies?.name ?? "Colonia"}</span>
           <span className="text-sm text-muted-foreground">
-            {r.shift_weekday == null ? "Sin día fijo" : WEEKDAYS[r.shift_weekday]}
+            {r.shift_weekday == null ? tr("Sin día fijo", "No fixed day") : LB.WEEKDAYS[r.shift_weekday]}
           </span>
         </div>
       ))}
-      <p className="text-xs text-muted-foreground">El día fijo de turno lo asigna un administrador.</p>
+      <p className="text-xs text-muted-foreground">{tr("El día fijo de turno lo asigna un administrador.", "Your fixed shift day is assigned by an administrator.")}</p>
     </div>
   );
 }

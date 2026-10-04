@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
+import { useT, useLabels, useDateLocale, useLang, setLang } from "@/lib/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { es } from "date-fns/locale";
 import { Camera } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -44,6 +44,9 @@ const STATUS_STYLE: Record<Enums["incident_status"], string> = {
 };
 
 export function PriorityBadge({ p }: { p: Enums["incident_priority"] }) {
+  const tr = useT();
+  const LB = useLabels();
+  const dl = useDateLocale();
   return (
     <span
       className={cn(
@@ -57,6 +60,9 @@ export function PriorityBadge({ p }: { p: Enums["incident_priority"] }) {
 }
 
 export function IncidentCard({ incident, onClick }: { incident: Incident; onClick: () => void }) {
+  const tr = useT();
+  const LB = useLabels();
+  const dl = useDateLocale();
   const name = useProfileMap();
   return (
     <button
@@ -75,12 +81,12 @@ export function IncidentCard({ incident, onClick }: { incident: Incident; onClic
           {STATUS_LABEL[incident.status]}
         </span>
         <span>
-          {name(incident.reported_by) && <>Reportó {name(incident.reported_by)} · </>}Respons. {!incident.assigned_to && incident.priority === "urgent" ? "Equipo de Coordinación" : name(incident.assigned_to)}
+          {name(incident.reported_by) && <>{tr("Reportó", "Reported by")} {name(incident.reported_by)} · </>}{tr("Respons.", "Owner:")} {!incident.assigned_to && incident.priority === "urgent" ? tr("Equipo de Coordinación", "Coordination team") : name(incident.assigned_to)}
         </span>
       </div>
       {incident.priority === "urgent" && incident.status !== "resolved" && (
         <p className="mt-2 rounded-lg bg-tomato/10 px-2 py-1 text-sm font-semibold text-tomato">
-          🚨 Urgente · Asignada a {incident.assigned_to ? name(incident.assigned_to) || "Coordinación" : "Equipo de Coordinación"}
+          🚨 {tr("Urgente · Asignada a", "Urgent · Assigned to")} {incident.assigned_to ? name(incident.assigned_to) || tr("Coordinación", "Coordination") : tr("Equipo de Coordinación", "Coordination team")}
         </p>
       )}
     </button>
@@ -98,6 +104,9 @@ export function ReportIncidentDialog({
   colonyId: string;
   userId: string;
 }) {
+  const tr = useT();
+  const LB = useLabels();
+  const dl = useDateLocale();
   const qc = useQueryClient();
   const nameOf = useProfileMap();
   const [title, setTitle] = useState("");
@@ -111,14 +120,14 @@ export function ReportIncidentDialog({
       let photo_url: string | null = null;
       if (file) {
         if (!["image/jpeg", "image/png", "image/webp"].includes(file.type))
-          throw new Error("La foto debe ser JPG, PNG o WebP");
-        if (file.size > 10 * 1024 * 1024) throw new Error("La foto es demasiado grande (máx. 10 MB)");
+          throw new Error(tr("La foto debe ser JPG, PNG o WebP", "Photo must be JPG, PNG or WebP"));
+        if (file.size > 10 * 1024 * 1024) throw new Error(tr("La foto es demasiado grande (máx. 10 MB)", "Photo is too large (max. 10 MB)"));
         const blob = await compressImage(file);
         const path = `${colonyId}/${crypto.randomUUID()}.jpg`;
         const { error } = await supabase.storage
           .from("incident-photos")
           .upload(path, blob, { contentType: "image/jpeg" });
-        if (error) throw new Error("No se pudo subir la foto. Revisa tu conexión e inténtalo de nuevo.");
+        if (error) throw new Error(tr("No se pudo subir la foto. Revisa tu conexión e inténtalo de nuevo.", "Could not upload the photo. Check your connection and try again."));
         photo_url = path;
       }
       const { error } = await supabase.from("incidents").insert({
@@ -135,8 +144,8 @@ export function ReportIncidentDialog({
     onSuccess: () => {
       if (priority === "urgent" || priority === "important") {
         const colonyName = (qc.getQueryData<{ id: string; name: string }[]>(["colonies"]) ?? []).find?.((c) => c.id === colonyId)?.name ?? "la colonia";
-        toastWithWhatsApp("Incidencia reportada. ¡Gracias!", waMessages.incident(colonyName, title.trim(), description.trim(), nameOf(userId)), "🚨 Compartir alerta");
-      } else toast.success("Incidencia reportada. ¡Gracias!");
+        toastWithWhatsApp(tr("Incidencia reportada. ¡Gracias!", "Incident reported. Thanks!"), waMessages.incident(colonyName, title.trim(), description.trim(), nameOf(userId)), tr("🚨 Compartir alerta", "🚨 Share alert"));
+      } else toast.success(tr("Incidencia reportada. ¡Gracias!", "Incident reported. Thanks!"));
       qc.invalidateQueries({ queryKey: ["incidents", colonyId] });
       setTitle("");
       setDescription("");
@@ -151,47 +160,47 @@ export function ReportIncidentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] overflow-y-auto bg-background">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">Reportar incidencia</DialogTitle>
+          <DialogTitle className="font-display text-2xl">{tr("Reportar incidencia", "Report incident")}</DialogTitle>
         </DialogHeader>
         <form
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
             if (!title.trim()) {
-              toast.error("Escribe un título");
+              toast.error(tr("Escribe un título", "Write a title"));
               return;
             }
             m.mutate();
           }}
         >
           <div className="space-y-1.5">
-            <Label>¿Qué ha pasado?</Label>
+            <Label>{tr("¿Qué ha pasado?", "What happened?")}</Label>
             <Input
               value={title}
               maxLength={120}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Ej. Gato con herida en la pata"
+              placeholder={tr("Ej. Gato con herida en la pata", "E.g. Cat with an injured paw")}
               className="h-12 bg-card"
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Descripción</Label>
+            <Label>{tr("Descripción", "Description")}</Label>
             <Textarea
               value={description}
               maxLength={2000}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Cuéntanos más detalles"
+              placeholder={tr("Cuéntanos más detalles", "Tell us more")}
               className="bg-card"
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Categoría</Label>
+            <Label>{tr("Categoría", "Category")}</Label>
             <Select value={category} onValueChange={(v) => setCategory(v as any)}>
               <SelectTrigger className="h-12 bg-card">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {Object.entries(CATEGORY_LABEL).map(([k, v]) => (
+                {Object.entries(LB.CATEGORY_LABEL).map(([k, v]) => (
                   <SelectItem key={k} value={k}>
                     {v}
                   </SelectItem>
@@ -219,7 +228,7 @@ export function ReportIncidentDialog({
           </div>
           <label className="flex h-14 cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-border bg-card px-4 text-sm font-semibold text-muted-foreground">
             <Camera className="size-5" />
-            <span className="truncate">{file ? file.name : "Añadir foto (opcional)"}</span>
+            <span className="truncate">{file ? file.name : tr("Añadir foto (opcional)", "Add photo (optional)")}</span>
             <input
               type="file"
               accept="image/*"
@@ -228,7 +237,7 @@ export function ReportIncidentDialog({
             />
           </label>
           <Button type="submit" variant="report" size="xl" disabled={m.isPending}>
-            {m.isPending ? "Enviando…" : "Enviar incidencia"}
+            {m.isPending ? tr("Enviando…", "Sending…") : tr("Enviar incidencia", "Send incident")}
           </Button>
         </form>
       </DialogContent>
@@ -245,6 +254,9 @@ export function IncidentDetailDialog({
   onClose: () => void;
   isAdmin: boolean;
 }) {
+  const tr = useT();
+  const LB = useLabels();
+  const dl = useDateLocale();
   const qc = useQueryClient();
   const name = useProfileMap();
   const members = useColonyMembers(incident?.colony_id);
@@ -257,7 +269,7 @@ export function IncidentDetailDialog({
     },
   });
   const assignees = [
-    ...(coords.data ?? []).map((c) => ({ id: c.id, name: `${c.name} · Coordinación` })),
+    ...(coords.data ?? []).map((c) => ({ id: c.id, name: `${c.name} · ${tr("Coordinación", "Coordination")}` })),
     ...(members.data ?? []).filter((m) => !(coords.data ?? []).some((c) => c.id === m.id)).map((m) => ({ id: m.id, name: m.name })),
   ];
   const [photo, setPhoto] = useState<string | null>(null);
@@ -273,7 +285,7 @@ export function IncidentDetailDialog({
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Incidencia actualizada");
+      toast.success(tr("Incidencia actualizada", "Incident updated"));
       qc.invalidateQueries({ queryKey: ["incidents"] });
       onClose();
     },
@@ -283,11 +295,11 @@ export function IncidentDetailDialog({
     mutationFn: async () => {
       const { data, error } = await supabase.from("incidents").delete().eq("id", incident!.id).select("id");
       if (error) throw error;
-      if (!data?.length) throw new Error("No tienes permiso para eliminar esta incidencia");
+      if (!data?.length) throw new Error(tr("No tienes permiso para eliminar esta incidencia", "You are not allowed to delete this incident"));
       if (incident!.photo_url) await supabase.storage.from("incident-photos").remove([incident!.photo_url]);
     },
     onSuccess: () => {
-      toast.success("Incidencia eliminada");
+      toast.success(tr("Incidencia eliminada", "Incident deleted"));
       qc.invalidateQueries({ queryKey: ["incidents"] });
       onClose();
     },
@@ -312,23 +324,23 @@ export function IncidentDetailDialog({
             {STATUS_LABEL[incident.status]}
           </span>
           <span className="rounded-md bg-secondary px-2 py-0.5 text-sm font-semibold">
-            {CATEGORY_LABEL[incident.category]}
+            {LB.CATEGORY_LABEL[incident.category]}
           </span>
         </div>
         {incident.description && <p className="whitespace-pre-wrap">{incident.description}</p>}
-        {photo && <img src={photo} alt="Foto de la incidencia" className="w-full rounded-2xl" />}
+        {photo && <img src={photo} alt={tr("Foto de la incidencia", "Incident photo")} className="w-full rounded-2xl" />}
         <dl className="card-soft grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 p-4 text-sm">
-          <dt className="text-muted-foreground">Reportada por</dt>
+          <dt className="text-muted-foreground">{tr("Reportada por", "Reported by")}</dt>
           <dd className="font-semibold">{name(incident.reported_by)}</dd>
-          <dt className="text-muted-foreground">Fecha</dt>
+          <dt className="text-muted-foreground">{tr("Fecha", "Date")}</dt>
           <dd className="font-semibold">
-            {format(new Date(incident.created_at), "dd/MM/yyyy HH:mm", { locale: es })}
+            {format(new Date(incident.created_at), "dd/MM/yyyy HH:mm", { locale: dl })}
           </dd>
-          <dt className="text-muted-foreground">Responsable</dt>
-          <dd className="font-semibold">{!incident.assigned_to && incident.priority === "urgent" ? "Equipo de Coordinación" : name(incident.assigned_to)}</dd>
+          <dt className="text-muted-foreground">{tr("Responsable", "Owner")}</dt>
+          <dd className="font-semibold">{!incident.assigned_to && incident.priority === "urgent" ? tr("Equipo de Coordinación", "Coordination team") : name(incident.assigned_to)}</dd>
           {incident.resolved_at && (
             <>
-              <dt className="text-muted-foreground">Resuelta</dt>
+              <dt className="text-muted-foreground">{tr("Resuelta", "Resolved")}</dt>
               <dd className="font-semibold">
                 {format(new Date(incident.resolved_at), "dd/MM/yyyy HH:mm")}
               </dd>
@@ -338,9 +350,9 @@ export function IncidentDetailDialog({
 
         {isAdmin && (
           <div className="space-y-3 border-t border-border pt-4">
-            <p className="font-display text-lg font-semibold">Gestionar</p>
+            <p className="font-display text-lg font-semibold">{tr("Gestionar", "Manage")}</p>
             <div className="space-y-1.5">
-              <Label>Responsable</Label>
+              <Label>{tr("Responsable", "Owner")}</Label>
               <Select
                 value={incident.assigned_to ?? "none"}
                 onValueChange={(v) => update.mutate({ assigned_to: v === "none" ? null : v })}
@@ -349,7 +361,7 @@ export function IncidentDetailDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">Sin asignar</SelectItem>
+                  <SelectItem value="none">{tr("Sin asignar", "Unassigned")}</SelectItem>
                   {assignees.map((p) => (
                     <SelectItem key={p.id} value={p.id}>
                       {p.name}
@@ -393,10 +405,10 @@ export function IncidentDetailDialog({
               className="w-full border-destructive text-destructive"
               disabled={remove.isPending}
               onClick={() => {
-                if (confirm(`¿Eliminar la incidencia «${incident.title}»? No se puede deshacer.`)) remove.mutate();
+                if (confirm(tr(`¿Eliminar la incidencia «${incident.title}»? No se puede deshacer.`, `Delete incident "${incident.title}"? This cannot be undone.`))) remove.mutate();
               }}
             >
-              Eliminar incidencia
+              {tr("Eliminar incidencia", "Delete incident")}
             </Button>
           </div>
         )}

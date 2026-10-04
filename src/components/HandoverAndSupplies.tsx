@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useT, useLabels, useDateLocale, useLang, setLang } from "@/lib/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MessageSquareText, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -10,29 +11,34 @@ import { useIsHidden, useProfileMap } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
-  { key: "dry_food", label: "Pienso seco", emoji: "🥣" },
-  { key: "wet_food", label: "Comida húmeda", emoji: "🥫" },
-  { key: "water", label: "Agua", emoji: "💧" },
-  { key: "litter", label: "Arena / limpieza", emoji: "🧹" },
+  { key: "dry_food", label: "Pienso seco", en: "Dry food", emoji: "🥣" },
+  { key: "wet_food", label: "Comida húmeda", en: "Wet food", emoji: "🥫" },
+  { key: "water", label: "Agua", en: "Water", emoji: "💧" },
+  { key: "litter", label: "Arena / limpieza", en: "Litter / cleaning", emoji: "🧹" },
 ] as const;
 
 const LEVELS = [
-  { key: "ok", label: "Suficiente", on: "bg-mint text-mint-foreground", dot: "bg-mint" },
-  { key: "low", label: "Queda poco", on: "bg-sun text-sun-foreground", dot: "bg-sun" },
-  { key: "out", label: "Agotado", on: "bg-tomato text-primary-foreground", dot: "bg-tomato" },
+  { key: "ok", label: "Suficiente", en: "OK", on: "bg-mint text-mint-foreground", dot: "bg-mint" },
+  { key: "low", label: "Queda poco", en: "Low", on: "bg-sun text-sun-foreground", dot: "bg-sun" },
+  { key: "out", label: "Agotado", en: "Out", on: "bg-tomato text-primary-foreground", dot: "bg-tomato" },
 ] as const;
 
-function ago(iso: string) {
+function ago(iso: string, en = false) {
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-  if (m < 1) return "ahora mismo";
-  if (m < 60) return `hace ${m} min`;
+  if (m < 1) return en ? "just now" : "ahora mismo";
+  if (m < 60) return en ? `${m} min ago` : `hace ${m} min`;
   const h = Math.round(m / 60);
-  if (h < 24) return `hace ${h} h`;
+  if (h < 24) return en ? `${h} h ago` : `hace ${h} h`;
   const d = Math.round(h / 24);
+  if (en) return d === 1 ? "yesterday" : `${d} days ago`;
   return d === 1 ? "ayer" : `hace ${d} días`;
 }
 
 export function SupplyLights({ colonyId, userId }: { colonyId: string; userId: string }) {
+  const tr = useT();
+  const LB = useLabels();
+  const dl = useDateLocale();
+  const en = useLang() === "en";
   const qc = useQueryClient();
   const name = useProfileMap();
   const isHidden = useIsHidden();
@@ -60,10 +66,10 @@ export function SupplyLights({ colonyId, userId }: { colonyId: string; userId: s
 
   return (
     <>
-      <SectionTitle>Suministros</SectionTitle>
+      <SectionTitle>{tr("Suministros", "Supplies")}</SectionTitle>
       {alerts.length > 0 && (
         <p className="mb-2 rounded-xl border-2 border-tomato bg-tomato/10 px-3 py-2 text-sm font-bold text-tomato">
-          ⚠️ Hay que reponer: {alerts.map((a) => a.label.toLowerCase()).join(", ")}
+          ⚠️ {tr("Hay que reponer", "Needs restocking")}: {alerts.map((a) => (en ? a.en : a.label).toLowerCase()).join(", ")}
         </p>
       )}
       <div className="card-soft divide-y divide-foreground/10 p-2">
@@ -73,10 +79,10 @@ export function SupplyLights({ colonyId, userId }: { colonyId: string; userId: s
           return (
             <div key={it.key} className="px-2 py-2.5">
               <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                <p className="font-semibold">{it.emoji} {it.label}</p>
+                <p className="font-semibold">{it.emoji} {en ? it.en : it.label}</p>
                 {row && (
                   <p className="truncate text-xs text-muted-foreground">
-                    {ago(row.updated_at)}{row.updated_by && !isHidden(row.updated_by) ? ` · ${name(row.updated_by)}` : ""}
+                    {ago(row.updated_at, en)}{row.updated_by && !isHidden(row.updated_by) ? ` · ${name(row.updated_by)}` : ""}
                   </p>
                 )}
               </div>
@@ -92,7 +98,7 @@ export function SupplyLights({ colonyId, userId }: { colonyId: string; userId: s
                     )}
                   >
                     {level !== l.key && <span className={cn("size-2 rounded-full", l.dot)} />}
-                    {l.label}
+                    {en ? l.en : l.label}
                   </button>
                 ))}
               </div>
@@ -105,6 +111,10 @@ export function SupplyLights({ colonyId, userId }: { colonyId: string; userId: s
 }
 
 export function HandoverNotes({ colonyId, userId, isAdmin }: { colonyId: string; userId: string; isAdmin: boolean }) {
+  const tr = useT();
+  const LB = useLabels();
+  const dl = useDateLocale();
+  const en = useLang() === "en";
   const qc = useQueryClient();
   const name = useProfileMap();
   const isHidden = useIsHidden();
@@ -127,14 +137,14 @@ export function HandoverNotes({ colonyId, userId, isAdmin }: { colonyId: string;
   const add = useMutation({
     mutationFn: async () => {
       const body = text.trim();
-      if (!body) throw new Error("Escribe algo primero");
+      if (!body) throw new Error(tr("Escribe algo primero", "Write something first"));
       const { error } = await supabase.from("colony_notes").insert({ colony_id: colonyId, author_id: userId, body: body.slice(0, 500) });
       if (error) throw error;
     },
     onSuccess: () => {
       setText("");
       setWriting(false);
-      toast.success("Nota guardada para el relevo");
+      toast.success(tr("Nota guardada para el relevo", "Handover note saved"));
       refresh();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -151,7 +161,7 @@ export function HandoverNotes({ colonyId, userId, isAdmin }: { colonyId: string;
 
   return (
     <>
-      <SectionTitle>Avisos para el relevo</SectionTitle>
+      <SectionTitle>{tr("Avisos para el relevo", "Handover notes")}</SectionTitle>
       <div className="space-y-2">
         {notes.map((n) => (
           <div key={n.id} className="card-soft flex gap-3 border-l-4 border-sun p-3">
@@ -159,18 +169,18 @@ export function HandoverNotes({ colonyId, userId, isAdmin }: { colonyId: string;
             <div className="min-w-0 flex-1">
               <p className="whitespace-pre-wrap break-words font-semibold">{n.body}</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {n.author_id && !isHidden(n.author_id) ? `${name(n.author_id)} · ` : ""}{ago(n.created_at)}
+                {n.author_id && !isHidden(n.author_id) ? `${name(n.author_id)} · ` : ""}{ago(n.created_at, en)}
               </p>
             </div>
             {(n.author_id === userId || isAdmin) && (
-              <button aria-label="Quitar aviso" className="self-start p-1 text-muted-foreground" onClick={() => del.mutate(n.id)}>
+              <button aria-label={tr("Quitar aviso", "Remove note")} className="self-start p-1 text-muted-foreground" onClick={() => del.mutate(n.id)}>
                 <Trash2 className="size-4" />
               </button>
             )}
           </div>
         ))}
         {notes.length === 0 && !writing && (
-          <p className="text-sm text-muted-foreground">No hay avisos. Los avisos desaparecen solos a las 48 horas.</p>
+          <p className="text-sm text-muted-foreground">{tr("No hay avisos. Los avisos desaparecen solos a las 48 horas.", "No notes. Notes disappear automatically after 48 hours.")}</p>
         )}
         {writing ? (
           <div className="card-soft space-y-2 p-3">
@@ -180,15 +190,15 @@ export function HandoverNotes({ colonyId, userId, isAdmin }: { colonyId: string;
               rows={3}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Ej.: El gato negro no ha bajado a comer, estad atentos."
+              placeholder={tr("Ej.: El gato negro no ha bajado a comer, estad atentos.", "E.g.: The black cat did not come to eat, keep an eye out.")}
             />
             <div className="flex gap-2">
-              <Button size="sm" onClick={() => add.mutate()} disabled={add.isPending}>Guardar aviso</Button>
-              <Button size="sm" variant="ghost" onClick={() => setWriting(false)}>Cancelar</Button>
+              <Button size="sm" onClick={() => add.mutate()} disabled={add.isPending}>{tr("Guardar aviso", "Save note")}</Button>
+              <Button size="sm" variant="ghost" onClick={() => setWriting(false)}>{tr("Cancelar", "Cancel")}</Button>
             </div>
           </div>
         ) : (
-          <Button variant="outline" className="w-full" onClick={() => setWriting(true)}>+ Dejar nota para el relevo</Button>
+          <Button variant="outline" className="w-full" onClick={() => setWriting(true)}>{tr("+ Dejar nota para el relevo", "+ Leave handover note")}</Button>
         )}
       </div>
     </>
