@@ -415,7 +415,7 @@ function Treatments({ cat, draft: f, setDraft: setF }: { cat: CatRow | null; dra
         <div><span className="mb-1 block text-xs font-semibold">Desde</span>
           <Input type="date" value={f.start_date} onChange={(e) => setF({ ...f, start_date: e.target.value, end_date: f.end_date && f.end_date < e.target.value ? e.target.value : f.end_date })} /></div>
         <div><span className="mb-1 block text-xs font-semibold">Hasta (vacío = sin fin)</span>
-          <Input type="date" min={f.start_date} value={f.end_date} disabled={!f.end_date && f.noEnd} onChange={(e) => setF({ ...f, end_date: e.target.value })} /></div>
+          <Input type="date" min={f.start_date} value={f.end_date} disabled={f.noEnd} onChange={(e) => setF({ ...f, end_date: e.target.value })} /></div>
       </div>
       <label className="flex items-center justify-between text-sm font-semibold">
         <span>Sin fecha de fin (continuo)</span>
