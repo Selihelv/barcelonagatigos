@@ -111,6 +111,7 @@ export type Database = {
       colony_cats: {
         Row: {
           capture_date: string | null
+          cer_enabled: boolean
           clinic: string | null
           colony_id: string
           color_pattern: string | null
@@ -129,6 +130,7 @@ export type Database = {
         }
         Insert: {
           capture_date?: string | null
+          cer_enabled?: boolean
           clinic?: string | null
           colony_id: string
           color_pattern?: string | null
@@ -147,6 +149,7 @@ export type Database = {
         }
         Update: {
           capture_date?: string | null
+          cer_enabled?: boolean
           clinic?: string | null
           colony_id?: string
           color_pattern?: string | null
