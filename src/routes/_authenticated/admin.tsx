@@ -86,10 +86,14 @@ function Admin() {
           ))}
         </TabsList>
         <TabsContent value="incidencias"><AdminIncidents /></TabsContent>
-        <TabsContent value="tareas"><AdminTasks /></TabsContent>
         <TabsContent value="historial"><AdminHistory /></TabsContent>
-        <TabsContent value="voluntarios"><AdminVolunteers /></TabsContent>
-        <TabsContent value="colonias"><AdminColonies /></TabsContent>
+        {isAdmin && (
+          <>
+            <TabsContent value="tareas"><AdminTasks /></TabsContent>
+            <TabsContent value="voluntarios"><AdminVolunteers /></TabsContent>
+            <TabsContent value="colonias"><AdminColonies /></TabsContent>
+          </>
+        )}
       </Tabs>
     </>
   );
