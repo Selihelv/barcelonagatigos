@@ -19,6 +19,7 @@ import { Route as AuthenticatedCuentaRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedEquipoRouteImport } from './routes/_authenticated/equipo'
 import { Route as AuthenticatedGatosRouteImport } from './routes/_authenticated/gatos'
 import { Route as AuthenticatedHoyRouteImport } from './routes/_authenticated/hoy'
+import { Route as AuthenticatedIncidenciasRouteImport } from './routes/_authenticated/incidencias'
 import { Route as AuthenticatedInformesRouteImport } from './routes/_authenticated/informes'
 import { Route as AuthenticatedSuministrosRouteImport } from './routes/_authenticated/suministros'
 import { Route as AuthenticatedTurnosRouteImport } from './routes/_authenticated/turnos'
@@ -72,6 +73,12 @@ const AuthenticatedHoyRoute = AuthenticatedHoyRouteImport.update({
   path: '/hoy',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedIncidenciasRoute =
+  AuthenticatedIncidenciasRouteImport.update({
+    id: '/incidencias',
+    path: '/incidencias',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedInformesRoute = AuthenticatedInformesRouteImport.update({
   id: '/informes',
   path: '/informes',
@@ -99,6 +106,7 @@ export interface FileRoutesByFullPath {
   '/equipo': typeof AuthenticatedEquipoRoute
   '/gatos': typeof AuthenticatedGatosRoute
   '/hoy': typeof AuthenticatedHoyRoute
+  '/incidencias': typeof AuthenticatedIncidenciasRoute
   '/informes': typeof AuthenticatedInformesRoute
   '/suministros': typeof AuthenticatedSuministrosRoute
   '/turnos': typeof AuthenticatedTurnosRoute
@@ -113,6 +121,7 @@ export interface FileRoutesByTo {
   '/equipo': typeof AuthenticatedEquipoRoute
   '/gatos': typeof AuthenticatedGatosRoute
   '/hoy': typeof AuthenticatedHoyRoute
+  '/incidencias': typeof AuthenticatedIncidenciasRoute
   '/informes': typeof AuthenticatedInformesRoute
   '/suministros': typeof AuthenticatedSuministrosRoute
   '/turnos': typeof AuthenticatedTurnosRoute
@@ -129,6 +138,7 @@ export interface FileRoutesById {
   '/_authenticated/equipo': typeof AuthenticatedEquipoRoute
   '/_authenticated/gatos': typeof AuthenticatedGatosRoute
   '/_authenticated/hoy': typeof AuthenticatedHoyRoute
+  '/_authenticated/incidencias': typeof AuthenticatedIncidenciasRoute
   '/_authenticated/informes': typeof AuthenticatedInformesRoute
   '/_authenticated/suministros': typeof AuthenticatedSuministrosRoute
   '/_authenticated/turnos': typeof AuthenticatedTurnosRoute
@@ -145,6 +155,7 @@ export interface FileRouteTypes {
     | '/equipo'
     | '/gatos'
     | '/hoy'
+    | '/incidencias'
     | '/informes'
     | '/suministros'
     | '/turnos'
@@ -159,6 +170,7 @@ export interface FileRouteTypes {
     | '/equipo'
     | '/gatos'
     | '/hoy'
+    | '/incidencias'
     | '/informes'
     | '/suministros'
     | '/turnos'
@@ -174,6 +186,7 @@ export interface FileRouteTypes {
     | '/_authenticated/equipo'
     | '/_authenticated/gatos'
     | '/_authenticated/hoy'
+    | '/_authenticated/incidencias'
     | '/_authenticated/informes'
     | '/_authenticated/suministros'
     | '/_authenticated/turnos'
@@ -258,6 +271,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedHoyRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/incidencias': {
+      id: '/_authenticated/incidencias'
+      path: '/incidencias'
+      fullPath: '/incidencias'
+      preLoaderRoute: typeof AuthenticatedIncidenciasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/informes': {
       id: '/_authenticated/informes'
       path: '/informes'
@@ -289,6 +309,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedEquipoRoute: typeof AuthenticatedEquipoRoute
   AuthenticatedGatosRoute: typeof AuthenticatedGatosRoute
   AuthenticatedHoyRoute: typeof AuthenticatedHoyRoute
+  AuthenticatedIncidenciasRoute: typeof AuthenticatedIncidenciasRoute
   AuthenticatedInformesRoute: typeof AuthenticatedInformesRoute
   AuthenticatedSuministrosRoute: typeof AuthenticatedSuministrosRoute
   AuthenticatedTurnosRoute: typeof AuthenticatedTurnosRoute
@@ -301,6 +322,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedEquipoRoute: AuthenticatedEquipoRoute,
   AuthenticatedGatosRoute: AuthenticatedGatosRoute,
   AuthenticatedHoyRoute: AuthenticatedHoyRoute,
+  AuthenticatedIncidenciasRoute: AuthenticatedIncidenciasRoute,
   AuthenticatedInformesRoute: AuthenticatedInformesRoute,
   AuthenticatedSuministrosRoute: AuthenticatedSuministrosRoute,
   AuthenticatedTurnosRoute: AuthenticatedTurnosRoute,

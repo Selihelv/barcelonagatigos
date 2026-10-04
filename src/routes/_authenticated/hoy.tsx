@@ -42,9 +42,6 @@ function Today() {
   const name = useProfileMap();
   const shifts = useShiftsRange(colony.id, today, today);
   const tasks = useTasks(colony.id);
-  const incidents = useIncidents(colony.id);
-  const [reportOpen, setReportOpen] = useState(false);
-  const [detail, setDetail] = useState<Incident | null>(null);
 
   const daily = useQuery({
     queryKey: ["daily", colony.id, today],
@@ -145,9 +142,6 @@ function Today() {
     (a, b) => Number(!!monthMap.get(a.id)?.completed) - Number(!!monthMap.get(b.id)?.completed),
   );
 
-  const open = (incidents.data ?? [])
-    .filter((i) => i.status !== "resolved")
-    .sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]);
 
   const canDo = todayShifts.some((s) => s.volunteer_id === userId && (s.status === "scheduled" || s.status === "covered"));
   const renderTask = (t: (typeof activeTasks)[number], map: typeof doneMap, date: string) => {
@@ -288,23 +282,6 @@ function Today() {
       <HandoverNotes colonyId={colony.id} userId={userId} isAdmin={isAdmin} />
 
 
-      <div className="mt-6">
-        <Button variant="report" size="xl" onClick={() => setReportOpen(true)}>
-          + Reportar incidencia
-        </Button>
-      </div>
-
-      {open.length > 0 && (
-        <>
-          <SectionTitle>Incidencias abiertas</SectionTitle>
-          <div className="space-y-3">
-            {open.map((i) => (
-              <IncidentCard key={i.id} incident={i} onClick={() => setDetail(i)} />
-            ))}
-          </div>
-        </>
-      )}
-
       <FoldSection
         title="Tareas de hoy"
         defaultOpen
@@ -342,9 +319,6 @@ function Today() {
 
       <InventoryCard colonyId={colony.id} colonyName={colony.name} />
 
-
-      <ReportIncidentDialog open={reportOpen} onOpenChange={setReportOpen} colonyId={colony.id} userId={userId} />
-      <IncidentDetailDialog incident={detail} onClose={() => setDetail(null)} isAdmin={isManager} />
     </>
   );
 }
