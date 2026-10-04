@@ -45,7 +45,6 @@ function Today() {
   const incidents = useIncidents(colony.id);
   const [reportOpen, setReportOpen] = useState(false);
   const [detail, setDetail] = useState<Incident | null>(null);
-  const [showResolved, setShowResolved] = useState(false);
 
   const daily = useQuery({
     queryKey: ["daily", colony.id, today],
@@ -149,7 +148,6 @@ function Today() {
   const open = (incidents.data ?? [])
     .filter((i) => i.status !== "resolved")
     .sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]);
-  const resolved = (incidents.data ?? []).filter((i) => i.status === "resolved");
 
   const canDo = todayShifts.some((s) => s.volunteer_id === userId && (s.status === "scheduled" || s.status === "covered"));
   const renderTask = (t: (typeof activeTasks)[number], map: typeof doneMap, date: string) => {
@@ -290,6 +288,23 @@ function Today() {
       <HandoverNotes colonyId={colony.id} userId={userId} isAdmin={isAdmin} />
 
 
+      <div className="mt-6">
+        <Button variant="report" size="xl" onClick={() => setReportOpen(true)}>
+          + Reportar incidencia
+        </Button>
+      </div>
+
+      {open.length > 0 && (
+        <>
+          <SectionTitle>Incidencias abiertas</SectionTitle>
+          <div className="space-y-3">
+            {open.map((i) => (
+              <IncidentCard key={i.id} incident={i} onClick={() => setDetail(i)} />
+            ))}
+          </div>
+        </>
+      )}
+
       <FoldSection
         title="Tareas de hoy"
         defaultOpen
@@ -327,37 +342,6 @@ function Today() {
 
       <InventoryCard colonyId={colony.id} colonyName={colony.name} />
 
-      <div className="mt-6">
-        <Button variant="report" size="xl" onClick={() => setReportOpen(true)}>
-          + Reportar incidencia
-        </Button>
-      </div>
-
-      <SectionTitle>Incidencias abiertas</SectionTitle>
-      <div className="space-y-3">
-        {open.length === 0 && <Empty>Todo en orden. ¡Ninguna incidencia abierta! 🐾</Empty>}
-        {open.map((i) => (
-          <IncidentCard key={i.id} incident={i} onClick={() => setDetail(i)} />
-        ))}
-      </div>
-
-      {resolved.length > 0 && (
-        <div className="mt-5">
-          <button
-            className="w-full text-center text-sm font-semibold text-muted-foreground"
-            onClick={() => setShowResolved((v) => !v)}
-          >
-            {showResolved ? "Ocultar" : "Ver"} historial de resueltas ({resolved.length})
-          </button>
-          {showResolved && (
-            <div className="mt-3 space-y-3 opacity-80">
-              {resolved.map((i) => (
-                <IncidentCard key={i.id} incident={i} onClick={() => setDetail(i)} />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
 
       <ReportIncidentDialog open={reportOpen} onOpenChange={setReportOpen} colonyId={colony.id} userId={userId} />
       <IncidentDetailDialog incident={detail} onClose={() => setDetail(null)} isAdmin={isManager} />
