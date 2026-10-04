@@ -69,6 +69,7 @@ export function CatDetail({
           <div className="card-soft space-y-1.5 p-3">
             <Row k={tr("Sexo", "Sex")} v={genderLabel} />
             <Row k={tr("Color / pelaje", "Colour / coat")} v={cat.color_pattern} />
+            <Row k={tr("Oreja marcada", "Ear-tipped ear")} v={cat.ear_mark && cat.ear_mark !== "none" ? tr(({ left: "Izquierda", right: "Derecha", both: "Ambas" } as Record<string, string>)[cat.ear_mark] ?? "", ({ left: "Left", right: "Right", both: "Both" } as Record<string, string>)[cat.ear_mark] ?? "") : null} />
             {cat.status === "deceased" && <>
               <Row k={tr("Fallecimiento", "Died")} v={fmt(cat.death_date)} />
               <Row k={tr("Causa", "Cause")} v={cat.death_cause} />

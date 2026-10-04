@@ -28,6 +28,12 @@ const STATUS: Record<string, { label: string; en: string; tone: string }> = {
 const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString(typeof document !== "undefined" && document.documentElement.lang === "en" ? "en-GB" : "es-ES") : null);
 const GENDER: Record<string, string> = { male: "Macho", female: "Hembra", unknown: "Sexo desconocido" };
 const GENDER_EN: Record<string, string> = { male: "Male", female: "Female", unknown: "Unknown sex" };
+export const EAR: Record<string, { es: string; en: string }> = {
+  none: { es: "Sin marca", en: "No mark" },
+  left: { es: "Oreja izquierda", en: "Left ear" },
+  right: { es: "Oreja derecha", en: "Right ear" },
+  both: { es: "Ambas orejas", en: "Both ears" },
+};
 
 export const Route = createFileRoute("/_authenticated/gatos")({
   head: () => ({
@@ -177,7 +183,7 @@ function CatCard({ cat, isAdmin, onEdit, onOpen }: { cat: CatRow; isAdmin: boole
             {cat.sterilized ? tr("Esterilizado", "Neutered") : tr("Sin esterilizar", "Not neutered")}
           </span>
         </div>
-        <p className="text-sm text-muted-foreground">{[(en ? GENDER_EN : GENDER)[cat.gender], cat.color_pattern].filter(Boolean).join(" · ")}</p>
+        <p className="text-sm text-muted-foreground">{[(en ? GENDER_EN : GENDER)[cat.gender], cat.color_pattern, cat.ear_mark && cat.ear_mark !== "none" ? `✂️ ${en ? EAR[cat.ear_mark]?.en : EAR[cat.ear_mark]?.es}` : null].filter(Boolean).join(" · ")}</p>
         {(cat.capture_date || cat.sterilized_date || cat.release_date) && (
           <p className="text-xs text-muted-foreground">
             {tr("CER", "TNR")}: {[cat.capture_date && `${tr("captura", "trapped")} ${fmt(cat.capture_date)}`, cat.sterilized_date && `${tr("esterilizado", "neutered")} ${fmt(cat.sterilized_date)}`, cat.release_date && `${tr("suelta", "released")} ${fmt(cat.release_date)}`, cat.clinic].filter(Boolean).join(" · ")}
@@ -205,6 +211,7 @@ function CatDialog({ colonyId, cat, onClose }: { colonyId: string; cat: CatRow |
     gender: cat?.gender ?? "unknown",
     sterilized: cat?.sterilized ?? false,
     color_pattern: cat?.color_pattern ?? "",
+    ear_mark: cat?.ear_mark ?? "none",
     notes: cat?.notes ?? "",
     capture_date: cat?.capture_date ?? "",
     clinic: cat?.clinic ?? "",
@@ -250,6 +257,7 @@ function CatDialog({ colonyId, cat, onClose }: { colonyId: string; cat: CatRow |
         gender: f.gender,
         sterilized: f.sterilized,
         color_pattern: f.color_pattern.trim().slice(0, 100) || null,
+        ear_mark: f.ear_mark,
         notes: f.notes.trim().slice(0, 1000) || null,
         photo_url,
         cer_enabled: cerOn,
@@ -340,6 +348,15 @@ function CatDialog({ colonyId, cat, onClose }: { colonyId: string; cat: CatRow |
             <span className="font-semibold">{tr("Esterilizado (oreja marcada)", "Neutered (ear-tipped)")}</span>
             <Switch checked={f.sterilized} onCheckedChange={(v) => setF({ ...f, sterilized: v })} />
           </label>
+          <div>
+            <span className="mb-1 block text-sm font-semibold">{tr("Oreja marcada", "Ear-tipped ear")}</span>
+            <Select value={f.ear_mark} onValueChange={(v) => setF({ ...f, ear_mark: v, sterilized: v !== "none" ? true : f.sterilized })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {Object.entries(EAR).map(([k, v]) => <SelectItem key={k} value={k}>{en ? v.en : v.es}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
           <label className="block">
             <span className="mb-1 block text-sm font-semibold">{tr("Color / pelaje", "Colour / coat")}</span>
             <Input value={f.color_pattern} maxLength={100} placeholder={tr("Atigrado, negro, carey…", "Tabby, black, tortoiseshell…")} onChange={(e) => setF({ ...f, color_pattern: e.target.value })} />
