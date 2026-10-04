@@ -14,7 +14,18 @@ export function CatAlerts({ colonyId }: { colonyId: string }) {
       return data;
     },
   });
-  const att = (q.data ?? []).filter((c) => c.status === "treatment" || c.status === "missing");
+  const today = new Date().toLocaleDateString("en-CA");
+  const tr = useQuery({
+    queryKey: ["active_treatments", colonyId, today],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("cat_treatments").select("cat_id")
+        .eq("colony_id", colonyId).lte("start_date", today).gte("end_date", today);
+      if (error) throw error;
+      return new Set(data.map((t) => t.cat_id));
+    },
+  });
+  const active = tr.data ?? new Set<string>();
+  const att = (q.data ?? []).filter((c) => c.status === "missing" || (c.status === "treatment" && active.has(c.id)));
   if (att.length === 0) return null;
   return (
     <Link to="/gatos" className="card-soft mb-3 block border-2 border-sun bg-sun/15 p-4">

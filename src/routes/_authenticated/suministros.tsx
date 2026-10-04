@@ -45,13 +45,13 @@ function Inventory() {
   const [edit, setEdit] = useState<Item | "new" | null>(null);
 
   const adjust = useMutation({
-    mutationFn: async ({ id, quantity }: { id: string; quantity: number }) => {
-      const { error } = await supabase.from("colony_inventory").update({ quantity, updated_by: userId }).eq("id", id);
+    mutationFn: async ({ id, delta }: { id: string; delta: number }) => {
+      const { error } = await supabase.rpc("adjust_inventory_quantity", { _item_id: id, _delta: delta });
       if (error) throw error;
     },
-    onMutate: ({ id, quantity }) => {
+    onMutate: ({ id, delta }) => {
       qc.setQueryData(["inventory", colony.id], (old: Item[] | undefined) =>
-        (old ?? []).map((i) => (i.id === id ? { ...i, quantity } : i)),
+        (old ?? []).map((i) => (i.id === id ? { ...i, quantity: Math.max(0, Number(i.quantity) + delta) } : i)),
       );
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ["inventory", colony.id] }),
