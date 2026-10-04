@@ -59,6 +59,21 @@ function Today() {
     },
   });
 
+  // Same cache as HandoverNotes: active handover notes for the WhatsApp recap.
+  const notesQ = useQuery({
+    queryKey: ["notes", colony.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("colony_notes")
+        .select("*")
+        .eq("colony_id", colony.id)
+        .gt("expires_at", new Date().toISOString())
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+
   const toggle = useMutation({
     mutationFn: async ({ taskId, done, date, skipped = false }: { taskId: string; done: boolean; date: string; skipped?: boolean }) => {
       const mark = done || skipped;
@@ -312,6 +327,7 @@ function Today() {
                             activeTasks.filter((t) => doneMap.get(t.id)?.completed).map((t) => t.name),
                             activeTasks.filter((t) => !doneMap.get(t.id)?.completed && !doneMap.get(t.id)?.skipped).map((t) => t.name),
                             activeTasks.filter((t) => !doneMap.get(t.id)?.completed && doneMap.get(t.id)?.skipped).map((t) => t.name),
+                            (notesQ.data ?? []).map((n) => n.body),
                           )}
                         >
                           {tr("📲 Enviar resumen de tareas por WhatsApp", "📲 Send task summary on WhatsApp")}
