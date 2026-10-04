@@ -184,7 +184,7 @@ function CatDialog({ colonyId, cat, onClose }: { colonyId: string; cat: CatRow |
     cer_enabled: cat?.cer_enabled ?? false,
   });
   const todayIso = new Date().toISOString().slice(0, 10);
-  const [tDraft, setTDraft] = useState<TDraft>({ description: "", start_date: todayIso, end_date: todayIso });
+  const [tDraft, setTDraft] = useState<TDraft>({ description: "", start_date: todayIso, end_date: todayIso, noEnd: false });
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const current = usePhoto(cat?.photo_url ?? null);
@@ -211,7 +211,7 @@ function CatDialog({ colonyId, cat, onClose }: { colonyId: string; cat: CatRow |
         photo_url = path;
       }
       const cerOn = f.cer_enabled;
-      if (tDraft.description.trim() && tDraft.end_date < tDraft.start_date) throw new Error("La fecha de fin del tratamiento es anterior al inicio");
+      if (tDraft.description.trim() && tDraft.end_date && tDraft.end_date < tDraft.start_date) throw new Error("La fecha de fin del tratamiento es anterior al inicio");
       const row = {
         colony_id: colonyId,
         name: f.name.trim().slice(0, 80),
@@ -241,7 +241,7 @@ function CatDialog({ colonyId, cat, onClose }: { colonyId: string; cat: CatRow |
       if (tDraft.description.trim() && catId) {
         const { error } = await supabase.from("cat_treatments").insert({
           cat_id: catId, colony_id: colonyId, description: tDraft.description.trim().slice(0, 200),
-          start_date: tDraft.start_date, end_date: tDraft.end_date,
+          start_date: tDraft.start_date, end_date: tDraft.end_date || null,
         });
         if (error) throw error;
         qc.invalidateQueries({ queryKey: ["cat_treatments", catId] });
@@ -361,7 +361,7 @@ function CatDialog({ colonyId, cat, onClose }: { colonyId: string; cat: CatRow |
   );
 }
 
-type TDraft = { description: string; start_date: string; end_date: string };
+type TDraft = { description: string; start_date: string; end_date: string; noEnd: boolean };
 
 function Treatments({ cat, draft: f, setDraft: setF }: { cat: CatRow | null; draft: TDraft; setDraft: (d: TDraft) => void }) {
   const qc = useQueryClient();
@@ -383,10 +383,10 @@ function Treatments({ cat, draft: f, setDraft: setF }: { cat: CatRow | null; dra
     mutationFn: async () => {
       if (!cat) throw new Error("Guarda primero la ficha");
       if (!f.description.trim()) throw new Error("Describe la pauta");
-      if (f.end_date < f.start_date) throw new Error("La fecha de fin es anterior al inicio");
+      if (f.end_date && f.end_date < f.start_date) throw new Error("La fecha de fin es anterior al inicio");
       const { error } = await supabase.from("cat_treatments").insert({
         cat_id: cat.id, colony_id: cat.colony_id, description: f.description.trim().slice(0, 200),
-        start_date: f.start_date, end_date: f.end_date,
+        start_date: f.start_date, end_date: f.end_date || null,
       });
       if (error) throw error;
     },
