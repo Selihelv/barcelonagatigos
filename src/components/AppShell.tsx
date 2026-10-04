@@ -174,7 +174,7 @@ export function AppShell({
               {eyebrow ?? today}
             </p>
             <div className="flex items-center gap-2">
-            {isAdmin && (
+            {isManager && (
               <Link
                 to="/admin"
                 aria-label="Administración"

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { Camera } from "lucide-react";
@@ -75,7 +75,7 @@ export function IncidentCard({ incident, onClick }: { incident: Incident; onClic
           {STATUS_LABEL[incident.status]}
         </span>
         <span>
-          {name(incident.reported_by) && <>Reportó {name(incident.reported_by)} · </>}Respons. {name(incident.assigned_to)}
+          {name(incident.reported_by) && <>Reportó {name(incident.reported_by)} · </>}Respons. {!incident.assigned_to && incident.priority === "urgent" ? "Equipo de Coordinación" : name(incident.assigned_to)}
         </span>
       </div>
     </button>
@@ -238,6 +238,18 @@ export function IncidentDetailDialog({
   const qc = useQueryClient();
   const name = useProfileMap();
   const members = useColonyMembers(incident?.colony_id);
+  const coords = useQuery({
+    queryKey: ["coordinators"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("list_coordinators");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const assignees = [
+    ...(coords.data ?? []).map((c) => ({ id: c.id, name: `${c.name} · Coordinación` })),
+    ...(members.data ?? []).filter((m) => !(coords.data ?? []).some((c) => c.id === m.id)).map((m) => ({ id: m.id, name: m.name })),
+  ];
   const [photo, setPhoto] = useState<string | null>(null);
 
   useEffect(() => {
@@ -289,7 +301,7 @@ export function IncidentDetailDialog({
             {format(new Date(incident.created_at), "dd/MM/yyyy HH:mm", { locale: es })}
           </dd>
           <dt className="text-muted-foreground">Responsable</dt>
-          <dd className="font-semibold">{name(incident.assigned_to)}</dd>
+          <dd className="font-semibold">{!incident.assigned_to && incident.priority === "urgent" ? "Equipo de Coordinación" : name(incident.assigned_to)}</dd>
           {incident.resolved_at && (
             <>
               <dt className="text-muted-foreground">Resuelta</dt>
@@ -314,7 +326,7 @@ export function IncidentDetailDialog({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Sin asignar</SelectItem>
-                  {(members.data ?? []).map((p) => (
+                  {assignees.map((p) => (
                     <SelectItem key={p.id} value={p.id}>
                       {p.name}
                     </SelectItem>

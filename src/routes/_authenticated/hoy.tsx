@@ -32,7 +32,7 @@ export const Route = createFileRoute("/_authenticated/hoy")({
 });
 
 function Today() {
-  const { colony, userId, isAdmin } = useShell();
+  const { colony, userId, isAdmin, isManager } = useShell();
   const today = isoDate();
   const monthStart = today.slice(0, 8) + "01";
   const qc = useQueryClient();
@@ -353,7 +353,7 @@ function Today() {
       )}
 
       <ReportIncidentDialog open={reportOpen} onOpenChange={setReportOpen} colonyId={colony.id} userId={userId} />
-      <IncidentDetailDialog incident={detail} onClose={() => setDetail(null)} isAdmin={isAdmin} />
+      <IncidentDetailDialog incident={detail} onClose={() => setDetail(null)} isAdmin={isManager} />
     </>
   );
 }
