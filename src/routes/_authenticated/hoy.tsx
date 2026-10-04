@@ -290,36 +290,35 @@ function Today() {
       <HandoverNotes colonyId={colony.id} userId={userId} isAdmin={isAdmin} />
 
 
-      <SectionTitle
-        right={
+      <FoldSection
+        title="Tareas de hoy"
+        defaultOpen
+        badge={
           <span className="rounded-full bg-mint/15 px-3 py-1 font-display text-sm font-semibold text-mint">
             {doneCount}/{activeTasks.length}
           </span>
         }
       >
-        Tareas de hoy
-      </SectionTitle>
-      {!canDo && activeTasks.length + monthlyTasks.length > 0 && (
-        <p className="mb-2 text-sm font-semibold text-muted-foreground">Solo la persona de turno hoy puede marcar las tareas.</p>
-      )}
-      <div className="space-y-3">
-        {activeTasks.length === 0 && <Empty>No hay tareas configuradas.</Empty>}
-        {sortedDailyTasks.map((t) => renderTask(t, doneMap, today))}
-      </div>
+        {!canDo && activeTasks.length + monthlyTasks.length > 0 && (
+          <p className="mb-2 text-sm font-semibold text-muted-foreground">Solo la persona de turno hoy puede marcar las tareas.</p>
+        )}
+        <div className="space-y-3">
+          {activeTasks.length === 0 && <Empty>No hay tareas configuradas.</Empty>}
+          {sortedDailyTasks.map((t) => renderTask(t, doneMap, today))}
+        </div>
+      </FoldSection>
 
       {monthlyTasks.length > 0 && (
-        <>
-          <SectionTitle
-            right={
-              <span className="rounded-full bg-sky/15 px-3 py-1 font-display text-sm font-semibold text-sky">
-                {monthDone}/{monthlyTasks.length}
-              </span>
-            }
-          >
-            Tareas del mes
-          </SectionTitle>
+        <FoldSection
+          title="Tareas del mes"
+          badge={
+            <span className="rounded-full bg-sky/15 px-3 py-1 font-display text-sm font-semibold text-sky">
+              {monthDone}/{monthlyTasks.length}
+            </span>
+          }
+        >
           <div className="space-y-3">{sortedMonthlyTasks.map((t) => renderTask(t, monthMap, monthStart))}</div>
-        </>
+        </FoldSection>
       )}
 
       <TreatmentsToday colonyId={colony.id} today={today} userId={userId} canDo={canDo || isManager} />
