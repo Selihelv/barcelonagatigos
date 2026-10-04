@@ -437,12 +437,21 @@ function AdminVolunteers() {
       <div className="mt-4 flex justify-end">
         <Button onClick={() => setCreating(true)}><Plus /> Nuevo voluntario</Button>
       </div>
-      {[
-        { title: "Coordinación y Gestión", rows: (profiles.data ?? []).filter((p) => !p.deleted_at && !p.removed && roleOf(p.id) === "coordinator") },
-        { title: `Voluntarios de ${colony.name}`, rows: (profiles.data ?? []).filter((p) => !p.deleted_at && roleOf(p.id) !== "coordinator" && (memberships.data ?? []).some((m) => m.user_id === p.id && m.colony_id === colony.id)) },
-      ].map((sec) => (
-      <div key={sec.title} className="mt-4 space-y-3">
-        <p className="text-sm font-semibold text-muted-foreground">{sec.title}</p>
+      {(() => {
+        const all = (profiles.data ?? []).filter((p) => !p.deleted_at && !p.removed);
+        const act = all.filter((p) => p.active);
+        const hasCol = (id: string) => (memberships.data ?? []).some((m) => m.user_id === id);
+        const inCol = (id: string) => (memberships.data ?? []).some((m) => m.user_id === id && m.colony_id === colony.id);
+        return [
+          { title: "Administración", rows: act.filter((p) => roleOf(p.id) === "admin"), hideEmpty: false },
+          { title: "Coordinación y Gestión", rows: act.filter((p) => roleOf(p.id) === "coordinator"), hideEmpty: false },
+          { title: `Voluntarios de ${colony.name}`, rows: act.filter((p) => roleOf(p.id) === "volunteer" && inCol(p.id)), hideEmpty: false },
+          { title: "Voluntarios sin colonia", rows: act.filter((p) => roleOf(p.id) === "volunteer" && !hasCol(p.id)), hideEmpty: true },
+          { title: `Inactivos (${all.filter((p) => !p.active).length})`, rows: all.filter((p) => !p.active), hideEmpty: true },
+        ].filter((s) => !(s.hideEmpty && s.rows.length === 0));
+      })().map((sec) => (
+      <div key={sec.title} className="mt-6 space-y-3">
+        <p className="font-display text-base font-semibold">{sec.title} <span className="text-sm text-muted-foreground">· {sec.rows.length}</span></p>
         {sec.rows.length === 0 && <p className="text-sm text-muted-foreground">Nadie todavía.</p>}
         {sec.rows.map((p) => (
           <div key={p.id} role="button" tabIndex={0} onClick={() => setEdit(p)} onKeyDown={(e) => e.key === "Enter" && setEdit(p)} className={cn("card-soft block w-full cursor-pointer p-4 text-left", !p.active && "opacity-60")}>

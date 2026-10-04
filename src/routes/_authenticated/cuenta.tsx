@@ -37,6 +37,8 @@ function Account() {
   const [phone, setPhone] = useState(profile.phone ?? "");
   const [bio, setBio] = useState(profile.bio ?? "");
   const [password, setPassword] = useState("");
+  const [current, setCurrent] = useState("");
+  const [confirm, setConfirm] = useState("");
 
   const save = useMutation({
     mutationFn: async () => {
@@ -55,12 +57,17 @@ function Account() {
 
   const changePw = useMutation({
     mutationFn: async () => {
+      if (!profile.email) throw new Error("Tu cuenta no tiene correo asociado");
+      const { error: authErr } = await supabase.auth.signInWithPassword({ email: profile.email, password: current });
+      if (authErr) throw new Error("La contraseña actual no es correcta");
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
     },
     onSuccess: () => {
       toast.success("Contraseña cambiada");
       setPassword("");
+      setCurrent("");
+      setConfirm("");
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -87,8 +94,12 @@ function Account() {
 
       <SectionTitle>Contraseña</SectionTitle>
       <div className="card-soft space-y-3 p-4">
-        <div className="space-y-1.5"><Label>Nueva contraseña (mín. 8)</Label><Input type="password" className={field} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
-        <Button size="lg" variant="outline" className="w-full" disabled={password.length < 8 || changePw.isPending} onClick={() => changePw.mutate()}>Cambiar contraseña</Button>
+        <div className="space-y-1.5"><Label>Contraseña actual</Label><Input type="password" autoComplete="current-password" className={field} value={current} onChange={(e) => setCurrent(e.target.value)} /></div>
+        <div className="space-y-1.5"><Label>Nueva contraseña (mín. 8)</Label><Input type="password" autoComplete="new-password" className={field} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+        <div className="space-y-1.5"><Label>Repite la nueva contraseña</Label><Input type="password" autoComplete="new-password" className={field} value={confirm} onChange={(e) => setConfirm(e.target.value)} /></div>
+        {confirm && confirm !== password && <p className="text-sm text-destructive">Las contraseñas no coinciden</p>}
+        <p className="text-xs text-muted-foreground">Si entras con Google, no necesitas contraseña.</p>
+        <Button size="lg" variant="outline" className="w-full" disabled={!current || password.length < 8 || password !== confirm || changePw.isPending} onClick={() => changePw.mutate()}>Cambiar contraseña</Button>
       </div>
     </>
   );
