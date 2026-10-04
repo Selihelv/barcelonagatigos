@@ -267,6 +267,13 @@
       "when": 1791144741080,
       "tag": "0037_colony_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1791145821988,
+      "tag": "0038_claim_empty_day",
+      "breakpoints": true
     }
   ]
 }

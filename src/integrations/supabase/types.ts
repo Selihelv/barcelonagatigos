@@ -884,6 +884,10 @@ export type Database = {
         Returns: number
       }
       cancel_arrival: { Args: { _shift_id: string }; Returns: undefined }
+      claim_day: {
+        Args: { _colony_id: string; _date: string }
+        Returns: string
+      }
       cover_shift: { Args: { _shift_id: string }; Returns: undefined }
       finish_visit: {
         Args: { _reopen?: boolean; _shift_id: string }
