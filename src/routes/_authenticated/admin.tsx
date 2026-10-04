@@ -62,15 +62,16 @@ function useErr() {
 }
 
 function Admin() {
-  const { isAdmin } = useShell();
-  if (!isAdmin) {
+  const { isAdmin, isManager } = useShell();
+  if (!isManager) {
     return (
       <div className="card-soft p-6 text-center">
-        <p className="font-display text-xl font-semibold">Solo para administradores</p>
+        <p className="font-display text-xl font-semibold">Solo para administración y coordinación</p>
         <Link to="/hoy" className="mt-3 inline-block font-semibold text-primary">Volver a Hoy</Link>
       </div>
     );
   }
+  const tabs = isAdmin ? ["incidencias", "tareas", "historial", "voluntarios", "colonias"] : ["incidencias", "historial"];
   return (
     <>
       <Link to="/hoy" className="card-soft mb-4 inline-flex items-center gap-2 px-3 py-2 text-sm font-semibold">
@@ -78,7 +79,7 @@ function Admin() {
       </Link>
       <Tabs defaultValue="incidencias">
         <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 rounded-2xl bg-secondary p-1">
-          {["incidencias", "tareas", "historial", "voluntarios", "colonias"].map((t) => (
+          {tabs.map((t) => (
             <TabsTrigger key={t} value={t} className="rounded-xl font-display capitalize data-[state=active]:bg-card">
               {t}
             </TabsTrigger>
