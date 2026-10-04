@@ -8,7 +8,9 @@ import { ShiftCard } from "@/components/shifts";
 import { ShiftCalendar } from "@/components/ShiftCalendar";
 import { Button } from "@/components/ui/button";
 import { useIsHidden, useProfileMap, useShiftsRange } from "@/lib/queries";
-import { findShift, shareToWhatsApp, toastWithWhatsApp, waMessages } from "@/lib/whatsapp";
+import { findShift, longDate, waMessages } from "@/lib/whatsapp";
+import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { useState } from "react";
 import { isoDate } from "@/lib/labels";
 
 export const Route = createFileRoute("/_authenticated/turnos")({
@@ -34,6 +36,7 @@ function Shifts() {
   const qc = useQueryClient();
   const today = isoDate();
   const shifts = useShiftsRange(colony.id, today, isoDate(addDays(new Date(), 120)));
+  const [justCovered, setJustCovered] = useState<{ date: string; text: string } | null>(null);
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["shifts", colony.id] });
@@ -46,8 +49,8 @@ function Shifts() {
     },
     onSuccess: (_, id) => {
       const s = findShift(qc, colony.id, id);
-      if (s) toastWithWhatsApp("¡Gracias! El turno es tuyo.", waMessages.covered(colony.name, s.date, nameOf(userId), nameOf(s.original_volunteer_id ?? s.volunteer_id)), "📲 Compartir en el grupo");
-      else toast.success("¡Gracias! El turno es tuyo.");
+      if (s) setJustCovered({ date: s.date, text: waMessages.covered(colony.name, s.date, nameOf(userId), nameOf(s.original_volunteer_id ?? s.volunteer_id)) });
+      toast.success("¡Gracias! El turno es tuyo.");
       refresh();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -60,6 +63,14 @@ function Shifts() {
 
   return (
     <>
+      {justCovered && (
+        <div className="card-soft mb-4 space-y-3 border-2 border-mint p-4">
+          <p className="font-display text-lg font-semibold">¡Turno cubierto!</p>
+          <p className="text-sm text-muted-foreground">Ya eres el voluntario del {longDate(justCovered.date)}. Avisa al grupo:</p>
+          <WhatsAppButton text={justCovered.text}>📲 Avisar al grupo de WhatsApp</WhatsAppButton>
+          <Button variant="ghost" size="sm" className="w-full" onClick={() => setJustCovered(null)}>Cerrar</Button>
+        </div>
+      )}
       <ShiftCalendar />
 
       <SectionTitle
@@ -83,9 +94,9 @@ function Shifts() {
                 isMine || isAdmin ? (
                   <div className="space-y-2">
                     {isMine && <p className="text-sm font-semibold text-muted-foreground">Esperando a que alguien se ofrezca…</p>}
-                    <Button variant="outline" size="lg" className="w-full" onClick={() => shareToWhatsApp(waMessages.replacement(colony.name, s.date, nameOf(s.original_volunteer_id ?? s.volunteer_id)))}>
+                    <WhatsAppButton text={waMessages.replacement(colony.name, s.date, nameOf(s.original_volunteer_id ?? s.volunteer_id))}>
                       📲 Avisar al grupo de WhatsApp
-                    </Button>
+                    </WhatsAppButton>
                     {!isMine && !alreadyGoing && (
                       <Button variant="mint" size="lg" className="w-full" disabled={cover.isPending} onClick={() => cover.mutate(s.id)}>Me ofrezco</Button>
                     )}

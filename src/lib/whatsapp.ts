@@ -5,19 +5,17 @@ import { toast } from "sonner";
 import { parseIso } from "@/lib/labels";
 import type { Shift } from "@/lib/queries";
 
-/** Opens WhatsApp directly with a ready-made message (user then picks the group). */
+/** Universal WhatsApp link with a ready-made message (user then picks the group). */
+export const waUrl = (text: string) => `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+
+/** Opens WhatsApp in the same tab (never blocked as a popup). */
 export function shareToWhatsApp(text: string) {
-  const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
-  const w = window.open(url, "_blank", "noopener,noreferrer");
-  if (!w) window.location.href = url;
+  window.location.href = waUrl(text);
 }
 
-/** Success toast with a one-tap "share to WhatsApp" button. */
-export function toastWithWhatsApp(message: string, text: string, label = "📲 Avisar al grupo") {
-  toast.success(message, {
-    duration: 12000,
-    action: { label, onClick: () => void shareToWhatsApp(text) },
-  });
+/** Plain success toast (WhatsApp sharing lives in permanent buttons). */
+export function toastWithWhatsApp(message: string, _text?: string, _label?: string) {
+  toast.success(message);
 }
 
 export const longDate = (iso: string) => format(parseIso(iso), "EEEE d 'de' MMMM", { locale: es });

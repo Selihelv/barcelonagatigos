@@ -19,7 +19,8 @@ import { Empty, SectionTitle, useShell } from "@/components/AppShell";
 import { ShiftCard } from "@/components/shifts";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useColonyMembers, useIsHidden, useProfileMap, useShiftsRange, type Shift } from "@/lib/queries";
-import { findShift, shareToWhatsApp, toastWithWhatsApp, waMessages } from "@/lib/whatsapp";
+import { findShift, toastWithWhatsApp, waMessages } from "@/lib/whatsapp";
+import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { isoDate, parseIso } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
@@ -183,9 +184,14 @@ export function ShiftCalendar() {
                   </Button>
                 ) : null}
                 {s.status === "needs_replacement" && s.date >= today && (isAdmin || (s.original_volunteer_id ?? s.volunteer_id) === userId) && (
-                  <Button variant="outline" size="lg" className="w-full" onClick={() => shareToWhatsApp(waMessages.replacement(colony.name, s.date, nameOf(s.original_volunteer_id ?? s.volunteer_id)))}>
+                  <WhatsAppButton text={waMessages.replacement(colony.name, s.date, nameOf(s.original_volunteer_id ?? s.volunteer_id))}>
                     📲 Avisar al grupo de WhatsApp
-                  </Button>
+                  </WhatsAppButton>
+                )}
+                {s.status === "covered" && s.original_volunteer_id && s.date >= today && (isAdmin || s.replacement_volunteer_id === userId) && (
+                  <WhatsAppButton text={waMessages.covered(colony.name, s.date, nameOf(s.replacement_volunteer_id ?? s.volunteer_id), nameOf(s.original_volunteer_id))}>
+                    📲 Avisar al grupo: turno cubierto
+                  </WhatsAppButton>
                 )}
                 {isAdmin && s.date >= today && <AdminShiftTools shift={s} />}
               </div>
