@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { useIncidents, useIsHidden, useProfileMap, useShiftsRange, useTasks, type Incident } from "@/lib/queries";
 import { PRIORITY_ORDER, isoDate } from "@/lib/labels";
 import { cn } from "@/lib/utils";
-import { toastWithWhatsApp, waMessages } from "@/lib/whatsapp";
+import { shareToWhatsApp, toastWithWhatsApp, waMessages } from "@/lib/whatsapp";
 
 export const Route = createFileRoute("/_authenticated/hoy")({
   head: () => ({
@@ -227,6 +227,13 @@ function Today() {
                       <div>
                         <Button size="sm" variant="mint" className="mt-2" disabled={arrive.isPending} onClick={() => arrive.mutate(s.id)}>
                           He llegado a la colonia
+                        </Button>
+                      </div>
+                    )}
+                    {s.arrived_at && s.volunteer_id === userId && (
+                      <div>
+                        <Button size="sm" variant="outline" className="mt-2" onClick={() => shareToWhatsApp(waMessages.arrived(colony.name, name(userId), new Date(s.arrived_at!).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })))}>
+                          📲 Avisar llegada en WhatsApp
                         </Button>
                       </div>
                     )}

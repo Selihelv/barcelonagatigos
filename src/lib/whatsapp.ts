@@ -5,17 +5,11 @@ import { toast } from "sonner";
 import { parseIso } from "@/lib/labels";
 import type { Shift } from "@/lib/queries";
 
-/** Opens the phone's share sheet (or WhatsApp) with a ready-made message. */
-export async function shareToWhatsApp(text: string) {
-  if (typeof navigator !== "undefined" && navigator.share) {
-    try {
-      await navigator.share({ text });
-      return;
-    } catch (e) {
-      if ((e as Error).name === "AbortError") return;
-    }
-  }
-  window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+/** Opens WhatsApp directly with a ready-made message (user then picks the group). */
+export function shareToWhatsApp(text: string) {
+  const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+  const w = window.open(url, "_blank", "noopener,noreferrer");
+  if (!w) window.location.href = url;
 }
 
 /** Success toast with a one-tap "share to WhatsApp" button. */

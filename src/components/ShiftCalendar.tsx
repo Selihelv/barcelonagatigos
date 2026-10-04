@@ -19,7 +19,7 @@ import { Empty, SectionTitle, useShell } from "@/components/AppShell";
 import { ShiftCard } from "@/components/shifts";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useColonyMembers, useIsHidden, useProfileMap, useShiftsRange, type Shift } from "@/lib/queries";
-import { findShift, toastWithWhatsApp, waMessages } from "@/lib/whatsapp";
+import { findShift, shareToWhatsApp, toastWithWhatsApp, waMessages } from "@/lib/whatsapp";
 import { isoDate, parseIso } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
@@ -182,6 +182,11 @@ export function ShiftCalendar() {
                     Pedir sustitución
                   </Button>
                 ) : null}
+                {s.status === "needs_replacement" && s.date >= today && (isAdmin || (s.original_volunteer_id ?? s.volunteer_id) === userId) && (
+                  <Button variant="outline" size="lg" className="w-full" onClick={() => shareToWhatsApp(waMessages.replacement(colony.name, s.date, nameOf(s.original_volunteer_id ?? s.volunteer_id)))}>
+                    📲 Avisar al grupo de WhatsApp
+                  </Button>
+                )}
                 {isAdmin && s.date >= today && <AdminShiftTools shift={s} />}
               </div>
             }

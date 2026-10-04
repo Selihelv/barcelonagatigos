@@ -498,9 +498,14 @@ async function scheduleWeekly(userId: string, assignments: ColonyDay[]) {
     const start = new Date();
     const offset = (weekday - ((start.getDay() + 6) % 7) + 7) % 7;
     const first = addDays(start, offset);
+    const { data: existing } = await supabase.from("shifts").select("date")
+      .eq("colony_id", a.colony_id).neq("status", "cancelled").gte("date", today)
+      .or(`volunteer_id.eq.${userId},original_volunteer_id.eq.${userId}`);
+    const taken = new Set((existing ?? []).map((e) => e.date));
     const rows = Array.from({ length: 26 }, (_, i) => ({
       colony_id: a.colony_id, date: isoDate(addDays(first, i * 7)), volunteer_id: userId, original_volunteer_id: userId,
-    }));
+    })).filter((r) => !taken.has(r.date));
+    if (!rows.length) continue;
     const { error } = await supabase.from("shifts").insert(rows);
     if (error) throw error;
   }

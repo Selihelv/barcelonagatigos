@@ -8,7 +8,7 @@ import { ShiftCard } from "@/components/shifts";
 import { ShiftCalendar } from "@/components/ShiftCalendar";
 import { Button } from "@/components/ui/button";
 import { useIsHidden, useProfileMap, useShiftsRange } from "@/lib/queries";
-import { findShift, toastWithWhatsApp, waMessages } from "@/lib/whatsapp";
+import { findShift, shareToWhatsApp, toastWithWhatsApp, waMessages } from "@/lib/whatsapp";
 import { isoDate } from "@/lib/labels";
 
 export const Route = createFileRoute("/_authenticated/turnos")({
@@ -28,7 +28,7 @@ export const Route = createFileRoute("/_authenticated/turnos")({
 });
 
 function Shifts() {
-  const { colony, userId } = useShell();
+  const { colony, userId, isAdmin } = useShell();
   const isHidden = useIsHidden();
   const nameOf = useProfileMap();
   const qc = useQueryClient();
@@ -80,8 +80,16 @@ function Shifts() {
               shift={s}
               showDate
               action={
-                isMine ? (
-                  <p className="text-sm font-semibold text-muted-foreground">Esperando a que alguien se ofrezca…</p>
+                isMine || isAdmin ? (
+                  <div className="space-y-2">
+                    {isMine && <p className="text-sm font-semibold text-muted-foreground">Esperando a que alguien se ofrezca…</p>}
+                    <Button variant="outline" size="lg" className="w-full" onClick={() => shareToWhatsApp(waMessages.replacement(colony.name, s.date, nameOf(s.original_volunteer_id ?? s.volunteer_id)))}>
+                      📲 Avisar al grupo de WhatsApp
+                    </Button>
+                    {!isMine && !alreadyGoing && (
+                      <Button variant="mint" size="lg" className="w-full" disabled={cover.isPending} onClick={() => cover.mutate(s.id)}>Me ofrezco</Button>
+                    )}
+                  </div>
                 ) : alreadyGoing ? (
                   <p className="text-sm font-semibold text-muted-foreground">Ya tienes turno ese día.</p>
                 ) : (
