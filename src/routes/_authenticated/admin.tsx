@@ -436,7 +436,7 @@ function AdminVolunteers() {
   return (
     <>
       <div className="mt-4 flex justify-end">
-        {isAdmin && <Button onClick={() => setCreating(true)}><Plus /> Nuevo voluntario</Button>}
+        <Button onClick={() => setCreating(true)}><Plus /> Nuevo voluntario</Button>
       </div>
       {(() => {
         const all = (profiles.data ?? []).filter((p) => !p.deleted_at && !p.removed);
@@ -564,6 +564,25 @@ function ColonyDayPicker({ value, onChange }: { value: ColonyDay[]; onChange: (v
   );
 }
 
+function ColonyPicker({ value, onChange }: { value: ColonyDay[]; onChange: (v: ColonyDay[]) => void }) {
+  const colonies = useColonies();
+  return (
+    <div className="space-y-2">
+      {(colonies.data ?? []).map((c) => (
+        <label key={c.id} className="flex items-center gap-3 rounded-xl bg-card p-3 font-semibold">
+          <Checkbox
+            checked={value.some((v) => v.colony_id === c.id)}
+            onCheckedChange={(v) =>
+              onChange(v ? [...value, { colony_id: c.id, weekday: "none" }] : value.filter((x) => x.colony_id !== c.id))
+            }
+          />
+          {c.name}
+        </label>
+      ))}
+    </div>
+  );
+}
+
 function VolunteerDialog({ profile, role, colonyDays, onClose }: { profile: Profile; role: "admin" | "coordinator" | "volunteer"; colonyDays: ColonyDay[]; onClose: () => void }) {
   const qc = useQueryClient();
   const saveRole = useServerFn(setUserRole);
@@ -674,6 +693,7 @@ function VolunteerDialog({ profile, role, colonyDays, onClose }: { profile: Prof
 }
 
 function CreateVolunteerDialog({ onClose }: { onClose: () => void }) {
+  const { isAdmin } = useShell();
   const qc = useQueryClient();
   const create = useServerFn(createVolunteer);
   const [name, setName] = useState("");
@@ -684,13 +704,14 @@ function CreateVolunteerDialog({ onClose }: { onClose: () => void }) {
   const [phone, setPhone] = useState("");
   const m = useMutation({
     mutationFn: async () => {
+      const finalCols = isAdmin ? cols : cols.map((c) => ({ ...c, weekday: "none" }));
       const result = await create({
         data: {
           name, email: email.trim(), password, phone: phone.trim(), role: email.trim() ? role : "volunteer",
-          colonies: cols.map((c) => ({ colony_id: c.colony_id, shift_weekday: c.weekday === "none" ? null : Number(c.weekday) })),
+          colonies: finalCols.map((c) => ({ colony_id: c.colony_id, shift_weekday: c.weekday === "none" ? null : Number(c.weekday) })),
         },
       });
-      await scheduleWeekly(result.id, cols);
+      if (isAdmin) await scheduleWeekly(result.id, cols);
       return result;
     },
     onSuccess: (result) => { toast.success(result.pending ? "Voluntario guardado sin acceso" : "Voluntario creado con acceso"); qc.invalidateQueries(); onClose(); },
@@ -712,11 +733,19 @@ function CreateVolunteerDialog({ onClose }: { onClose: () => void }) {
               <SelectContent>
                 <SelectItem value="volunteer">Voluntario</SelectItem>
                 <SelectItem value="coordinator">Coordinador / Gestor</SelectItem>
-                <SelectItem value="admin">Administrador</SelectItem>
+                {isAdmin && <SelectItem value="admin">Administrador</SelectItem>}
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5"><Label>Colonias y día de turno</Label><ColonyDayPicker value={cols} onChange={setCols} /></div>
+          {isAdmin ? (
+            <div className="space-y-1.5"><Label>Colonias y día de turno</Label><ColonyDayPicker value={cols} onChange={setCols} /></div>
+          ) : (
+            <div className="space-y-1.5">
+              <Label>Colonias</Label>
+              <ColonyPicker value={cols} onChange={setCols} />
+              <p className="text-xs text-muted-foreground">El día de turno lo asigna un administrador.</p>
+            </div>
+          )}
           {!email.trim() && <p className="text-sm text-muted-foreground">Se guardará en el equipo y en los turnos. Podrás crear su acceso más adelante.</p>}
           <Button size="xl" disabled={m.isPending || !name.trim() || (!!email.trim() && password.length < 8)} onClick={() => m.mutate()}>Crear</Button>
         </div>
@@ -733,7 +762,7 @@ function AdminColonies() {
   return (
     <>
       <div className="mt-4 flex justify-end">
-        {isAdmin && <Button onClick={() => setEdit({})}><Plus /> Nueva colonia</Button>}
+        <Button onClick={() => setEdit({})}><Plus /> Nueva colonia</Button>
       </div>
       <div className="mt-4 space-y-3">
         {(colonies.data ?? []).map((c) => (

@@ -1,0 +1,2 @@
+CREATE POLICY "colonies coordinator insert" ON public.colonies FOR INSERT TO authenticated WITH CHECK (public.has_role(auth.uid(), 'coordinator'::app_role));
+CREATE POLICY "tasks coordinator insert" ON public.tasks FOR INSERT TO authenticated WITH CHECK (public.has_role(auth.uid(), 'coordinator'::app_role));
