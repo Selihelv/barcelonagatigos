@@ -343,3 +343,62 @@ function CatDialog({ colonyId, cat, onClose }: { colonyId: string; cat: CatRow |
     </Dialog>
   );
 }
+
+function Treatments({ cat }: { cat: CatRow }) {
+  const qc = useQueryClient();
+  const key = ["cat_treatments", cat.id];
+  const today = new Date().toISOString().slice(0, 10);
+  const [f, setF] = useState({ description: "", start_date: today, end_date: today });
+  const q = useQuery({
+    queryKey: key,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("cat_treatments").select("*").eq("cat_id", cat.id).order("start_date", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: key });
+    qc.invalidateQueries({ queryKey: ["treatments_today", cat.colony_id] });
+  };
+  const add = useMutation({
+    mutationFn: async () => {
+      if (!f.description.trim()) throw new Error("Describe la pauta");
+      if (f.end_date < f.start_date) throw new Error("La fecha de fin es anterior al inicio");
+      const { error } = await supabase.from("cat_treatments").insert({
+        cat_id: cat.id, colony_id: cat.colony_id, description: f.description.trim().slice(0, 200),
+        start_date: f.start_date, end_date: f.end_date,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("Tratamiento añadido: aparecerá en Hoy"); setF({ ...f, description: "" }); refresh(); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const del = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("cat_treatments").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: refresh,
+    onError: (e: Error) => toast.error(e.message),
+  });
+  return (
+    <div className="space-y-2 rounded-xl border-2 border-sun p-3">
+      <p className="text-sm font-bold">💊 Tratamientos (aparecen como tarea en Hoy)</p>
+      {(q.data ?? []).map((t) => (
+        <div key={t.id} className="flex items-center justify-between gap-2 text-sm">
+          <span><b>{t.description}</b> · {fmt(t.start_date)} → {fmt(t.end_date)}</span>
+          <button aria-label="Eliminar tratamiento" onClick={() => del.mutate(t.id)} className="p-1 text-muted-foreground"><Trash2 className="size-4" /></button>
+        </div>
+      ))}
+      <Input placeholder="Antibiótico en paté, 1 vez al día" maxLength={200} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+      <div className="grid grid-cols-2 gap-2">
+        <label><span className="mb-1 block text-xs font-semibold">Desde</span>
+          <Input type="date" value={f.start_date} onChange={(e) => setF({ ...f, start_date: e.target.value })} /></label>
+        <label><span className="mb-1 block text-xs font-semibold">Hasta</span>
+          <Input type="date" value={f.end_date} onChange={(e) => setF({ ...f, end_date: e.target.value })} /></label>
+      </div>
+      <Button size="sm" variant="outline" disabled={add.isPending} onClick={() => add.mutate()}>+ Añadir tratamiento</Button>
+    </div>
+  );
+}
