@@ -1,13 +1,13 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { format } from "date-fns";
-import { es } from "date-fns/locale";
 import { Check, ChevronDown, Clock, LogOut, Settings, Sun, TriangleAlert, UserRound, Users } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useColonies, useMe, type Colony, type Profile } from "@/lib/queries";
 import { setSelectedColony, useSelectedColonyId } from "@/lib/colony-store";
 import { initials } from "@/lib/labels";
+import { setLang, useDateLocale, useLang, useT } from "@/lib/i18n";
 import { NotificationsBell } from "@/components/NotificationsBell";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -75,16 +75,18 @@ function ColonyList({
 }
 
 const TABS = [
-  { to: "/hoy", label: "Hoy", icon: Sun },
-  { to: "/turnos", label: "Turnos", icon: Clock },
-  { to: "/equipo", label: "Equipo", icon: Users },
-  { to: "/incidencias", label: "Incidencias", icon: TriangleAlert },
+  { to: "/hoy", label: "Hoy", en: "Today", icon: Sun },
+  { to: "/turnos", label: "Turnos", en: "Shifts", icon: Clock },
+  { to: "/equipo", label: "Equipo", en: "Team", icon: Users },
+  { to: "/incidencias", label: "Incidencias", en: "Incidents", icon: TriangleAlert },
 ] as const;
 
-function greetingFor(name: string) {
+function greetingFor(name: string, en: boolean) {
   const h = new Date().getHours();
   const first = name.trim().split(/\s+/)[0] ?? "";
-  const g = h >= 6 && h < 14 ? "¡Buenos días" : h >= 14 && h < 21 ? "¡Buenas tardes" : "¡Buenas noches";
+  const g = en
+    ? h >= 6 && h < 14 ? "Good morning" : h >= 14 && h < 21 ? "Good afternoon" : "Good evening"
+    : h >= 6 && h < 14 ? "¡Buenos días" : h >= 14 && h < 21 ? "¡Buenas tardes" : "¡Buenas noches";
   return `${g}${first ? `, ${first}` : ""}! 🐾`;
 }
 
@@ -105,6 +107,9 @@ export function AppShell({
   const [picker, setPicker] = useState(false);
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const t = useT();
+  const lang = useLang();
+  const dateLocale = useDateLocale();
 
   const active = (colonies.data ?? []).filter((c) => c.active);
   const current = active.find((c) => c.id === selectedId);
@@ -128,27 +133,27 @@ export function AppShell({
       </div>
     );
   }
-  if (!me.data?.profile) return <CenterMsg title="No se pudo cargar tu perfil" />;
+  if (!me.data?.profile) return <CenterMsg title={t("No se pudo cargar tu perfil", "Could not load your profile")} />;
   if (!me.data.profile.active) {
     return (
-      <CenterMsg title="Cuenta desactivada">
+      <CenterMsg title={t("Cuenta desactivada", "Account deactivated")}>
         <p className="mt-2 text-muted-foreground">
-          Habla con la persona administradora de la asociación.
+          {t("Habla con la persona administradora de la asociación.", "Please contact the association administrator.")}
         </p>
         <button onClick={signOut} className="mt-6 font-semibold text-primary">
-          Cerrar sesión
+          {t("Cerrar sesión", "Sign out")}
         </button>
       </CenterMsg>
     );
   }
   if (active.length === 0) {
     return (
-      <CenterMsg title="Aún no tienes colonia">
+      <CenterMsg title={t("Aún no tienes colonia", "You have no colony yet")}>
         <p className="mt-2 text-muted-foreground">
-          Pide a una persona administradora que te añada a una colonia.
+          {t("Pide a una persona administradora que te añada a una colonia.", "Ask an administrator to add you to a colony.")}
         </p>
         <button onClick={signOut} className="mt-6 font-semibold text-primary">
-          Cerrar sesión
+          {t("Cerrar sesión", "Sign out")}
         </button>
       </CenterMsg>
     );
@@ -156,15 +161,15 @@ export function AppShell({
   if (!current) {
     return (
       <div className="mx-auto min-h-screen max-w-lg px-5 py-10">
-        <h1 className="mb-1 text-3xl font-semibold">¿Con qué colonia vas hoy?</h1>
-        <p className="mb-6 text-muted-foreground">Podrás cambiarla cuando quieras.</p>
+        <h1 className="mb-1 text-3xl font-semibold">{t("¿Con qué colonia vas hoy?", "Which colony are you visiting today?")}</h1>
+        <p className="mb-6 text-muted-foreground">{t("Podrás cambiarla cuando quieras.", "You can change it at any time.")}</p>
         <ColonyList colonies={active} onPick={(id) => setSelectedColony(id)} />
       </div>
     );
   }
 
   const { profile, isAdmin, isManager, user } = me.data;
-  const today = format(new Date(), "EEEE d MMMM", { locale: es });
+  const today = format(new Date(), "EEEE d MMMM", { locale: dateLocale });
 
   return (
     <Ctx.Provider value={{ colony: current, profile, isAdmin, isManager, userId: user.id }}>
@@ -175,11 +180,24 @@ export function AppShell({
               {eyebrow ?? today}
             </p>
             <div className="flex items-center gap-2">
+            <div role="group" aria-label={t("Idioma", "Language")} className="flex h-9 items-center rounded-full bg-primary-foreground/20 p-0.5 text-[11px] font-extrabold outline-1 -outline-offset-1 outline-primary-foreground/30">
+              {(["es", "en"] as const).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  aria-pressed={lang === l}
+                  onClick={() => setLang(l)}
+                  className={"h-8 rounded-full px-2 uppercase transition-colors " + (lang === l ? "bg-primary-foreground text-primary" : "")}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
             {isManager && (
               <Link
                 to="/admin"
-                aria-label="Administración"
-                title="Administración"
+                aria-label={t("Administración", "Administration")}
+                title={t("Administración", "Administration")}
                 className="grid size-9 place-items-center rounded-full bg-primary-foreground/20 outline-1 -outline-offset-1 outline-primary-foreground/30"
               >
                 <Settings className="size-5" />
@@ -188,7 +206,7 @@ export function AppShell({
             <NotificationsBell userId={user.id} />
             <DropdownMenu>
               <DropdownMenuTrigger
-                aria-label="Mi cuenta"
+                aria-label={t("Mi cuenta", "My account")}
                 className="grid size-9 place-items-center rounded-full bg-primary-foreground/20 text-[11px] font-extrabold outline-1 -outline-offset-1 outline-primary-foreground/30"
               >
                 {initials(profile.name)}
@@ -197,17 +215,17 @@ export function AppShell({
                 <DropdownMenuLabel>
                   {profile.name}
                   <span className="block text-xs font-normal text-muted-foreground">
-                    {isAdmin ? "Administrador/a" : isManager ? "Coordinación" : "Voluntario/a"}
+                    {isAdmin ? t("Administrador/a", "Administrator") : isManager ? t("Coordinación", "Coordinator") : t("Voluntario/a", "Volunteer")}
                   </span>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
                   <Link to="/cuenta">
-                    <UserRound /> Mi cuenta
+                    <UserRound /> {t("Mi cuenta", "My account")}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={signOut}>
-                  <LogOut /> Cerrar sesión
+                  <LogOut /> {t("Cerrar sesión", "Sign out")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -225,7 +243,7 @@ export function AppShell({
             )}
           </button>
           {greet && (
-            <p className="mt-2 font-display text-lg font-semibold">{greetingFor(profile.name)}</p>
+            <p className="mt-2 font-display text-lg font-semibold">{greetingFor(profile.name, lang === "en")}</p>
           )}
           {current.welcome_message && (
             <p className="mt-2 max-w-md text-sm font-semibold text-primary-foreground/85">{current.welcome_message}</p>
@@ -236,15 +254,15 @@ export function AppShell({
 
         {!hideTabs && (
           <nav className="shadow-nav fixed inset-x-0 bottom-0 z-40 mx-auto flex max-w-lg items-end justify-between rounded-t-[1.75rem] bg-card px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ring-1 ring-border">
-            {TABS.map((t) => (
+            {TABS.map((tab) => (
               <Link
-                key={t.to}
-                to={t.to}
+                key={tab.to}
+                to={tab.to}
                 className="group flex flex-col items-center gap-1 text-foreground/40"
                 activeProps={{ className: "text-primary", "data-active": "true" } as any}
               >
-                <t.icon className="size-6" strokeWidth={2.4} />
-                <span className="font-display text-[11px] font-semibold">{t.label}</span>
+                <tab.icon className="size-6" strokeWidth={2.4} />
+                <span className="font-display text-[11px] font-semibold">{lang === "en" ? tab.en : tab.label}</span>
                 <span className="h-1 w-6 rounded-full bg-transparent group-data-[active=true]:bg-primary" />
               </Link>
             ))}
@@ -254,7 +272,7 @@ export function AppShell({
         <Dialog open={picker} onOpenChange={setPicker}>
           <DialogContent className="bg-background">
             <DialogHeader>
-              <DialogTitle className="font-display text-2xl">Cambiar de colonia</DialogTitle>
+              <DialogTitle className="font-display text-2xl">{t("Cambiar de colonia", "Change colony")}</DialogTitle>
             </DialogHeader>
             <ColonyList
               colonies={active}
