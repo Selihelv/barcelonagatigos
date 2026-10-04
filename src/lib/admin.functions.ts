@@ -174,7 +174,8 @@ export const setUserRole = createServerFn({ method: "POST" })
 export const listRoles = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context);
+    const { data: mgr } = await context.supabase.rpc("is_manager");
+    if (!mgr) throw new Error("No autorizado");
     const { data, error } = await context.supabase.from("user_roles").select("user_id, role");
     if (error) throw new Error(error.message);
     return data as { user_id: string; role: "admin" | "coordinator" | "volunteer" }[];

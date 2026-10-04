@@ -71,7 +71,7 @@ function Admin() {
       </div>
     );
   }
-  const tabs = isAdmin ? ["incidencias", "tareas", "historial", "voluntarios", "colonias"] : ["incidencias", "historial"];
+  const tabs = isAdmin ? ["incidencias", "tareas", "historial", "voluntarios", "colonias"] : ["incidencias", "historial", "voluntarios", "colonias"];
   return (
     <>
       <Link to="/hoy" className="card-soft mb-4 inline-flex items-center gap-2 px-3 py-2 text-sm font-semibold">
@@ -87,13 +87,9 @@ function Admin() {
         </TabsList>
         <TabsContent value="incidencias"><AdminIncidents /></TabsContent>
         <TabsContent value="historial"><AdminHistory /></TabsContent>
-        {isAdmin && (
-          <>
-            <TabsContent value="tareas"><AdminTasks /></TabsContent>
-            <TabsContent value="voluntarios"><AdminVolunteers /></TabsContent>
-            <TabsContent value="colonias"><AdminColonies /></TabsContent>
-          </>
-        )}
+        {isAdmin && <TabsContent value="tareas"><AdminTasks /></TabsContent>}
+        <TabsContent value="voluntarios"><AdminVolunteers /></TabsContent>
+        <TabsContent value="colonias"><AdminColonies /></TabsContent>
       </Tabs>
     </>
   );
@@ -410,7 +406,7 @@ function useMemberships() {
 }
 
 function AdminVolunteers() {
-  const { colony } = useShell();
+  const { colony, isAdmin } = useShell();
   const profiles = useProfiles();
   const colonies = useColonies();
   const memberships = useMemberships();
@@ -440,7 +436,7 @@ function AdminVolunteers() {
   return (
     <>
       <div className="mt-4 flex justify-end">
-        <Button onClick={() => setCreating(true)}><Plus /> Nuevo voluntario</Button>
+        {isAdmin && <Button onClick={() => setCreating(true)}><Plus /> Nuevo voluntario</Button>}
       </div>
       {(() => {
         const all = (profiles.data ?? []).filter((p) => !p.deleted_at && !p.removed);
@@ -459,7 +455,7 @@ function AdminVolunteers() {
         <p className="font-display text-base font-semibold">{sec.title} <span className="text-sm text-muted-foreground">· {sec.rows.length}</span></p>
         {sec.rows.length === 0 && <p className="text-sm text-muted-foreground">Nadie todavía.</p>}
         {sec.rows.map((p) => (
-          <div key={p.id} role="button" tabIndex={0} onClick={() => setEdit(p)} onKeyDown={(e) => e.key === "Enter" && setEdit(p)} className={cn("card-soft block w-full cursor-pointer p-4 text-left", !p.active && "opacity-60")}>
+          <div key={p.id} role="button" tabIndex={0} onClick={() => isAdmin && setEdit(p)} onKeyDown={(e) => isAdmin && e.key === "Enter" && setEdit(p)} className={cn("card-soft block w-full p-4", isAdmin && "cursor-pointer", " text-left", !p.active && "opacity-60")}>
             <div className="flex items-center justify-between gap-2">
               <p className="font-display text-lg font-semibold">{p.name}</p>
               <span className={cn("rounded-md px-2 py-0.5 text-xs font-bold", roleOf(p.id) === "admin" ? "bg-primary/15 text-primary" : "bg-secondary")}>
@@ -468,7 +464,8 @@ function AdminVolunteers() {
             </div>
             <p className="text-sm text-muted-foreground">{p.pending_access ? "Sin acceso a la aplicación" : p.email}{!p.active && " · Inactivo"}</p>
             <p className="text-sm font-semibold">{cols(p.id).join(", ") || "Sin colonia"}</p>
-            {!p.active && (
+            {p.phone && <p className="text-sm text-muted-foreground">📞 {p.phone}</p>}
+            {!p.active && isAdmin && (
               <Button
                 size="sm"
                 variant="outline"
@@ -730,12 +727,13 @@ function CreateVolunteerDialog({ onClose }: { onClose: () => void }) {
 
 /* ---------------- Colonias ---------------- */
 function AdminColonies() {
+  const { isAdmin } = useShell();
   const colonies = useColonies();
   const [edit, setEdit] = useState<Partial<Colony> | null>(null);
   return (
     <>
       <div className="mt-4 flex justify-end">
-        <Button onClick={() => setEdit({})}><Plus /> Nueva colonia</Button>
+        {isAdmin && <Button onClick={() => setEdit({})}><Plus /> Nueva colonia</Button>}
       </div>
       <div className="mt-4 space-y-3">
         {(colonies.data ?? []).map((c) => (
