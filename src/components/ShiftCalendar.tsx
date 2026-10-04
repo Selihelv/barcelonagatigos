@@ -182,6 +182,11 @@ export function ShiftCalendar() {
                     Pedir sustitución
                   </Button>
                 ) : null}
+                {s.status === "needs_replacement" && s.date >= today && (isAdmin || (s.original_volunteer_id ?? s.volunteer_id) === userId) && (
+                  <Button variant="outline" size="lg" className="w-full" onClick={() => shareToWhatsApp(waMessages.replacement(colony.name, s.date, nameOf(s.original_volunteer_id ?? s.volunteer_id)))}>
+                    📲 Avisar al grupo de WhatsApp
+                  </Button>
+                )}
                 {isAdmin && s.date >= today && <AdminShiftTools shift={s} />}
               </div>
             }

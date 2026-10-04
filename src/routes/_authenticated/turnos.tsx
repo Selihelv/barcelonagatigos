@@ -80,8 +80,16 @@ function Shifts() {
               shift={s}
               showDate
               action={
-                isMine ? (
-                  <p className="text-sm font-semibold text-muted-foreground">Esperando a que alguien se ofrezca…</p>
+                isMine || isAdmin ? (
+                  <div className="space-y-2">
+                    {isMine && <p className="text-sm font-semibold text-muted-foreground">Esperando a que alguien se ofrezca…</p>}
+                    <Button variant="outline" size="lg" className="w-full" onClick={() => shareToWhatsApp(waMessages.replacement(colony.name, s.date, nameOf(s.original_volunteer_id ?? s.volunteer_id)))}>
+                      📲 Avisar al grupo de WhatsApp
+                    </Button>
+                    {!isMine && !alreadyGoing && (
+                      <Button variant="mint" size="lg" className="w-full" disabled={cover.isPending} onClick={() => cover.mutate(s.id)}>Me ofrezco</Button>
+                    )}
+                  </div>
                 ) : alreadyGoing ? (
                   <p className="text-sm font-semibold text-muted-foreground">Ya tienes turno ese día.</p>
                 ) : (

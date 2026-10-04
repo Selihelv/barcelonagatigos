@@ -230,6 +230,13 @@ function Today() {
                         </Button>
                       </div>
                     )}
+                    {s.arrived_at && s.volunteer_id === userId && (
+                      <div>
+                        <Button size="sm" variant="outline" className="mt-2" onClick={() => shareToWhatsApp(waMessages.arrived(colony.name, name(userId), new Date(s.arrived_at!).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })))}>
+                          📲 Avisar llegada en WhatsApp
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 );
               })}
