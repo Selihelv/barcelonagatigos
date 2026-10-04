@@ -361,25 +361,27 @@ function CatDialog({ colonyId, cat, onClose }: { colonyId: string; cat: CatRow |
   );
 }
 
-function Treatments({ cat }: { cat: CatRow }) {
+type TDraft = { description: string; start_date: string; end_date: string };
+
+function Treatments({ cat, draft: f, setDraft: setF }: { cat: CatRow | null; draft: TDraft; setDraft: (d: TDraft) => void }) {
   const qc = useQueryClient();
-  const key = ["cat_treatments", cat.id];
-  const today = new Date().toISOString().slice(0, 10);
-  const [f, setF] = useState({ description: "", start_date: today, end_date: today });
+  const key = ["cat_treatments", cat?.id];
   const q = useQuery({
     queryKey: key,
+    enabled: !!cat,
     queryFn: async () => {
-      const { data, error } = await supabase.from("cat_treatments").select("*").eq("cat_id", cat.id).order("start_date", { ascending: false });
+      const { data, error } = await supabase.from("cat_treatments").select("*").eq("cat_id", cat!.id).order("start_date", { ascending: false });
       if (error) throw error;
       return data;
     },
   });
   const refresh = () => {
     qc.invalidateQueries({ queryKey: key });
-    qc.invalidateQueries({ queryKey: ["treatments_today", cat.colony_id] });
+    if (cat) qc.invalidateQueries({ queryKey: ["treatments_today", cat.colony_id] });
   };
   const add = useMutation({
     mutationFn: async () => {
+      if (!cat) throw new Error("Guarda primero la ficha");
       if (!f.description.trim()) throw new Error("Describe la pauta");
       if (f.end_date < f.start_date) throw new Error("La fecha de fin es anterior al inicio");
       const { error } = await supabase.from("cat_treatments").insert({
@@ -410,12 +412,16 @@ function Treatments({ cat }: { cat: CatRow }) {
       ))}
       <Input placeholder="Antibiótico en paté, 1 vez al día" maxLength={200} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
       <div className="grid grid-cols-2 gap-2">
-        <label><span className="mb-1 block text-xs font-semibold">Desde</span>
-          <Input type="date" value={f.start_date} onChange={(e) => setF({ ...f, start_date: e.target.value })} /></label>
-        <label><span className="mb-1 block text-xs font-semibold">Hasta</span>
-          <Input type="date" value={f.end_date} onChange={(e) => setF({ ...f, end_date: e.target.value })} /></label>
+        <div><span className="mb-1 block text-xs font-semibold">Desde</span>
+          <Input type="date" value={f.start_date} onChange={(e) => setF({ ...f, start_date: e.target.value, end_date: f.end_date < e.target.value ? e.target.value : f.end_date })} /></div>
+        <div><span className="mb-1 block text-xs font-semibold">Hasta</span>
+          <Input type="date" min={f.start_date} value={f.end_date} onChange={(e) => setF({ ...f, end_date: e.target.value })} /></div>
       </div>
-      <Button size="sm" variant="outline" disabled={add.isPending} onClick={() => add.mutate()}>+ Añadir tratamiento</Button>
+      {cat ? (
+        <Button size="sm" variant="outline" disabled={add.isPending} onClick={() => add.mutate()}>+ Añadir tratamiento</Button>
+      ) : (
+        <p className="text-xs text-muted-foreground">Se guardará al pulsar «Guardar».</p>
+      )}
     </div>
   );
 }
