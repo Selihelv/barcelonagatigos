@@ -75,6 +75,23 @@ function Today() {
     },
   });
 
+  // Today's visit photos for the WhatsApp recap (prefix key → refreshed when VisitPhotos changes).
+  const photosQ = useQuery({
+    queryKey: ["visit-photos", colony.id, "recap", today],
+    queryFn: async () => {
+      const start = new Date();
+      start.setHours(0, 0, 0, 0);
+      const { data, error } = await supabase
+        .from("colony_photos")
+        .select("caption")
+        .eq("colony_id", colony.id)
+        .gte("created_at", start.toISOString())
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+      return data;
+    },
+  });
+
   const toggle = useMutation({
     mutationFn: async ({ taskId, done, date, skipped = false }: { taskId: string; done: boolean; date: string; skipped?: boolean }) => {
       const mark = done || skipped;
@@ -329,6 +346,7 @@ function Today() {
                             activeTasks.filter((t) => !doneMap.get(t.id)?.completed && !doneMap.get(t.id)?.skipped).map((t) => t.name),
                             activeTasks.filter((t) => !doneMap.get(t.id)?.completed && doneMap.get(t.id)?.skipped).map((t) => t.name),
                             (notesQ.data ?? []).map((n) => n.body),
+                            (photosQ.data ?? []).map((p) => p.caption),
                           )}
                         >
                           {tr("📲 Enviar resumen de tareas por WhatsApp", "📲 Send task summary on WhatsApp")}

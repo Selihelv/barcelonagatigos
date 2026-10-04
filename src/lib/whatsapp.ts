@@ -8,6 +8,8 @@ import type { Shift } from "@/lib/queries";
 /** Universal WhatsApp link with a ready-made message (user then picks the group). */
 export const waUrl = (text: string) => `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
 
+/** Public app address used in shared messages. */
+export const APP_URL = "https://barcelonagatigos.lovable.app";
 /** Opens WhatsApp in the same tab (never blocked as a popup). */
 export function shareToWhatsApp(text: string) {
   window.location.href = waUrl(text);
@@ -35,13 +37,17 @@ export const waMessages = {
     `✅ Turno cubierto\n📍 Colonia: ${colony}\n📅 Fecha: ${longDate(date)}\n🙌 ${who} cubrirá el turno${original ? ` de ${original}` : ""}.\n¡Muchas gracias por el relevo! 🐾`,
   arrived: (colony: string, who: string, time: string) =>
     `📍 En la colonia\n🐾 ${who} ha llegado a ${colony} a las ${time}.\n¡Empezamos con las tareas del día!`,
-  recap: (colony: string, date: string, who: string, from: string, to: string, done: string[], pending: string[], skipped: string[] = [], notes: string[] = []) => {
+  recap: (colony: string, date: string, who: string, from: string, to: string, done: string[], pending: string[], skipped: string[] = [], notes: string[] = [], photos: (string | null)[] = []) => {
     const total = done.length + pending.length + skipped.length;
     let t = `✅ Visita finalizada\n📍 Colonia: ${colony}\n📅 Fecha: ${longDate(date)}\n👤 Voluntario: ${who}\n⏱ Horario: de ${from} a ${to}\n\n📋 Tareas completadas (${done.length}/${total}):`;
     t += done.length ? `\n${done.map((d) => `✓ ${d}`).join("\n")}` : "\n(ninguna)";
     if (skipped.length) t += `\n\n✕ No realizadas:\n${skipped.map((p) => `✕ ${p}`).join("\n")}`;
     if (pending.length) t += `\n\n⚠️ Quedan pendientes:\n${pending.map((p) => `• ${p}`).join("\n")}`;
     if (notes.length) t += `\n\n📝 Avisos para el relevo:\n${notes.map((n) => `• ${n}`).join("\n")}`;
+    if (photos.length) {
+      t += `\n\n📸 Fotos de la visita (${photos.length} ${photos.length === 1 ? "foto" : "fotos"}):\n${photos.map((c) => `• ${c?.trim() || "Foto de la visita"}`).join("\n")}`;
+      t += `\n👉 Ver fotos en la app: ${APP_URL}/hoy`;
+    }
     if (pending.length || skipped.length) t += `\n\n¡Gracias por la visita! 🐾`;
     else t += `\n\n¡Todas las tareas del día completadas! 🐾`;
     return t;
