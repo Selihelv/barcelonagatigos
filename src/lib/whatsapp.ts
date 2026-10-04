@@ -35,6 +35,14 @@ export const waMessages = {
     `✅ Turno cubierto\n📍 Colonia: ${colony}\n📅 Fecha: ${longDate(date)}\n🙌 ${who} cubrirá el turno${original ? ` de ${original}` : ""}.\n¡Muchas gracias por el relevo! 🐾`,
   arrived: (colony: string, who: string, time: string) =>
     `📍 En la colonia\n🐾 ${who} ha llegado a ${colony} a las ${time}.\n¡Empezamos con las tareas del día!`,
+  recap: (colony: string, date: string, who: string, from: string, to: string, done: string[], pending: string[]) => {
+    const total = done.length + pending.length;
+    let t = `✅ Visita finalizada\n📍 Colonia: ${colony}\n📅 Fecha: ${longDate(date)}\n👤 Voluntario: ${who}\n⏱ Horario: de ${from} a ${to}\n\n📋 Tareas completadas (${done.length}/${total}):`;
+    t += done.length ? `\n${done.map((d) => `✓ ${d}`).join("\n")}` : "\n(ninguna)";
+    if (pending.length) t += `\n\n⚠️ Quedan pendientes:\n${pending.map((p) => `• ${p}`).join("\n")}\n\n¡Gracias por la visita! 🐾`;
+    else t += `\n\n¡Todas las tareas del día completadas! 🐾`;
+    return t;
+  },
   incident: (colony: string, title: string, description: string, who: string) =>
     `🚨 INCIDENCIA URGENTE\n📍 Colonia: ${colony}\n⚠️ ${title}${description ? `\n📝 ${description.slice(0, 200)}` : ""}\n👤 Avisa: ${who}\n\nPor favor, revisad los detalles en la app.`,
   kept: (colony: string, date: string, who: string) =>

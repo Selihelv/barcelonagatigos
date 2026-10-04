@@ -113,6 +113,19 @@ function Today() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const finish = useMutation({
+    mutationFn: async ({ id, reopen }: { id: string; reopen: boolean }) => {
+      const { error } = await supabase.rpc("finish_visit", { _shift_id: id, _reopen: reopen });
+      if (error) throw error;
+    },
+    onSuccess: (_d, v) => {
+      toast.success(v.reopen ? "Visita reabierta." : "¡Visita completada! Gracias 🐾");
+      qc.invalidateQueries({ queryKey: ["shifts", colony.id] });
+      qc.invalidateQueries({ queryKey: ["day_progress", colony.id] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const isHidden = useIsHidden();
   const todayShifts = (shifts.data ?? []).filter(
     (s) => s.status !== "cancelled" && !isHidden(s.volunteer_id) && !isHidden(s.original_volunteer_id) && !isHidden(s.replacement_volunteer_id),
@@ -199,7 +212,9 @@ function Today() {
             </p>
             <div className="divide-y divide-foreground/10">
               {todayShifts.map((s) => {
-                const allDailyDone = activeTasks.length > 0 && doneCount === activeTasks.length;
+                const completedAt = (s as typeof s & { completed_at?: string | null }).completed_at;
+                const allDailyDone = !!completedAt;
+                const hm = (x: string) => new Date(x).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
                 const visitState = !s.arrived_at
                   ? { label: "Aún no ha llegado", tone: "bg-tomato/15 text-tomato", icon: CircleAlert }
                   : allDailyDone
@@ -207,6 +222,7 @@ function Today() {
                     : { label: "Está en la colonia", tone: "bg-sky/20 text-sky", icon: Sun };
                 const VisitIcon = visitState.icon;
                 const needs = s.status === "needs_replacement";
+                const canAct = s.volunteer_id === userId || isAdmin;
                 return (
                   <div key={s.id} className={cn("py-2.5 first:pt-0 last:pb-0", needs && "-mx-2 rounded-xl border-2 border-tomato bg-tomato/10 px-2 py-2.5")}>
                     <p className="truncate font-display text-lg leading-tight font-semibold">
@@ -216,7 +232,8 @@ function Today() {
                     {!needs && (
                       <span className={cn("mt-1 mr-1 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold", visitState.tone)}>
                         <VisitIcon className="size-3.5" /> {visitState.label}
-                        {s.arrived_at && !allDailyDone && ` · desde las ${new Date(s.arrived_at).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}`}
+                        {s.arrived_at && !completedAt && ` · desde las ${hm(s.arrived_at)}`}
+                        {s.arrived_at && completedAt && ` · de ${hm(s.arrived_at)} a ${hm(completedAt)}`}
                       </span>
                     )}
                     {s.status === "covered" && s.original_volunteer_id && s.original_volunteer_id !== s.volunteer_id && (
@@ -231,10 +248,32 @@ function Today() {
                         </Button>
                       </div>
                     )}
-                    {s.arrived_at && (s.volunteer_id === userId || isAdmin) && (
-                      <WhatsAppButton size="sm" className="mt-2" text={waMessages.arrived(colony.name, name(s.volunteer_id), new Date(s.arrived_at).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }))}>
-                        📲 Avisar llegada en WhatsApp
-                      </WhatsAppButton>
+                    {s.arrived_at && canAct && !completedAt && (
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <WhatsAppButton size="sm" text={waMessages.arrived(colony.name, name(s.volunteer_id), hm(s.arrived_at))}>
+                          📲 Avisar llegada en WhatsApp
+                        </WhatsAppButton>
+                        <Button size="sm" variant="mint" disabled={finish.isPending} onClick={() => finish.mutate({ id: s.id, reopen: false })}>
+                          <Check className="size-4" /> Terminar visita
+                        </Button>
+                      </div>
+                    )}
+                    {s.arrived_at && canAct && completedAt && (
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <WhatsAppButton
+                          size="sm"
+                          text={waMessages.recap(
+                            colony.name, today, name(s.volunteer_id), hm(s.arrived_at), hm(completedAt),
+                            activeTasks.filter((t) => doneMap.get(t.id)?.completed).map((t) => t.name),
+                            activeTasks.filter((t) => !doneMap.get(t.id)?.completed).map((t) => t.name),
+                          )}
+                        >
+                          📲 Enviar resumen de tareas por WhatsApp
+                        </WhatsAppButton>
+                        <button type="button" className="text-xs font-semibold text-muted-foreground underline" disabled={finish.isPending} onClick={() => finish.mutate({ id: s.id, reopen: true })}>
+                          Reabrir visita
+                        </button>
+                      </div>
                     )}
                   </div>
                 );
