@@ -288,6 +288,13 @@
       "when": 1791147071836,
       "tag": "0040_cat_ear_mark",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1791149800407,
+      "tag": "0041_colony_alerts",
+      "breakpoints": true
     }
   ]
 }

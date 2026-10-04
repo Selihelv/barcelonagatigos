@@ -160,6 +160,58 @@ export type Database = {
         }
         Relationships: []
       }
+      colony_alerts: {
+        Row: {
+          colony_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          message: string
+          resolved_at: string | null
+          resolved_by: string | null
+        }
+        Insert: {
+          colony_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          message: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+        }
+        Update: {
+          colony_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          message?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "colony_alerts_colony_id_fkey"
+            columns: ["colony_id"]
+            isOneToOne: false
+            referencedRelation: "colonies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "colony_alerts_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "colony_alerts_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       colony_cats: {
         Row: {
           capture_date: string | null
