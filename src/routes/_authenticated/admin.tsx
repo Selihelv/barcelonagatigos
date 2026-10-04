@@ -726,7 +726,7 @@ function CreateVolunteerDialog({ onClose }: { onClose: () => void }) {
       const finalCols = isAdmin ? cols : cols.map((c) => ({ ...c, weekday: "none" }));
       const result = await create({
         data: {
-          name, email: email.trim(), password, phone: phone.trim(), role: email.trim() ? role : "volunteer",
+          name, email: email.trim(), password, phone: phone.trim(), role,
           colonies: finalCols.map((c) => ({ colony_id: c.colony_id, shift_weekday: c.weekday === "none" ? null : Number(c.weekday) })),
         },
       });
@@ -747,7 +747,7 @@ function CreateVolunteerDialog({ onClose }: { onClose: () => void }) {
           <div className="space-y-1.5"><Label>Teléfono</Label><Input type="tel" className={field} value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
           <div className="space-y-1.5">
             <Label>Rol</Label>
-            <Select value={email.trim() ? role : "volunteer"} onValueChange={(v) => setRole(v as any)} disabled={!email.trim()}>
+            <Select value={role} onValueChange={(v) => setRole(v as any)}>
               <SelectTrigger className={field}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="volunteer">Voluntario</SelectItem>
