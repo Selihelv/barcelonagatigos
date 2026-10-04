@@ -56,8 +56,9 @@ function usePhoto(path: string | null) {
 }
 
 function Cats() {
-  const { colony, isAdmin } = useShell();
+  const { colony, isManager: isAdmin } = useShell();
   const [filter, setFilter] = useState<"all" | "resident" | "attention">("all");
+  const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<CatRow | "new" | null>(null);
   const q = useQuery({
     queryKey: ["cats", colony.id],
@@ -68,9 +69,12 @@ function Cats() {
     },
   });
   const all = q.data ?? [];
-  const list = all.filter((c) =>
-    filter === "all" ? true : filter === "resident" ? c.status === "resident" : c.status === "treatment" || c.status === "missing",
-  );
+  const term = search.trim().toLowerCase();
+  const list = all
+    .filter((c) =>
+      filter === "all" ? true : filter === "resident" ? c.status === "resident" : c.status === "treatment" || c.status === "missing",
+    )
+    .filter((c) => !term || c.name.toLowerCase().includes(term) || (c.color_pattern ?? "").toLowerCase().includes(term));
 
   return (
     <>
@@ -80,6 +84,7 @@ function Cats() {
       <SectionTitle right={<span className="font-display text-sm font-semibold text-muted-foreground">{all.length}</span>}>
         Gatos de {colony.name}
       </SectionTitle>
+      <Input className="mb-3" placeholder="Buscar por nombre o color…" value={search} onChange={(e) => setSearch(e.target.value)} />
       <div className="mb-3 flex gap-2 overflow-x-auto">
         {([["all", "Todos"], ["resident", "En la colonia"], ["attention", "Necesitan atención"]] as const).map(([k, l]) => (
           <button

@@ -8,6 +8,7 @@ import { AppShell, Empty, SectionTitle, useShell } from "@/components/AppShell";
 import { IncidentCard, IncidentDetailDialog, ReportIncidentDialog } from "@/components/incidents";
 import { HandoverNotes } from "@/components/HandoverAndSupplies";
 import { InventoryCard } from "@/components/InventoryCard";
+import { CatAlerts } from "@/components/CatAlerts";
 import { Button } from "@/components/ui/button";
 import { useIncidents, useIsHidden, useProfileMap, useShiftsRange, useTasks, type Incident } from "@/lib/queries";
 import { PRIORITY_ORDER, isoDate } from "@/lib/labels";
@@ -193,6 +194,7 @@ function Today() {
           {colony.description && <p className="text-sm text-muted-foreground">{colony.description}</p>}
         </section>
       )}
+      <CatAlerts colonyId={colony.id} />
       <section className="space-y-3">
         {todayShifts.length === 0 ? (
           <div className="card-soft shadow-chunky flex items-center gap-4 p-4">
