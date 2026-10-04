@@ -229,7 +229,7 @@ function Today() {
                     : { label: "Está en la colonia", tone: "bg-sky/20 text-sky", icon: Sun };
                 const VisitIcon = visitState.icon;
                 const needs = s.status === "needs_replacement";
-                const canAct = s.volunteer_id === userId || isAdmin;
+                const canAct = s.volunteer_id === userId || isManager;
                 return (
                   <div key={s.id} className={cn("py-2.5 first:pt-0 last:pb-0", needs && "-mx-2 rounded-xl border-2 border-tomato bg-tomato/10 px-2 py-2.5")}>
                     <p className="truncate font-display text-lg leading-tight font-semibold">
@@ -248,10 +248,10 @@ function Today() {
                         Sustitución · sustituye a {name(s.original_volunteer_id)}
                       </span>
                     )}
-                    {!s.arrived_at && s.volunteer_id === userId && !needs && (
+                    {!s.arrived_at && canAct && !needs && s.volunteer_id && (
                       <div>
-                        <Button size="sm" variant="mint" className="mt-2" disabled={arrive.isPending} onClick={() => arrive.mutate(s.id)}>
-                          He llegado a la colonia
+                        <Button size="sm" variant={s.volunteer_id === userId ? "mint" : "outline"} className="mt-2" disabled={arrive.isPending} onClick={() => arrive.mutate(s.id)}>
+                          {s.volunteer_id === userId ? "He llegado a la colonia" : `Registrar llegada de ${name(s.volunteer_id)}`}
                         </Button>
                       </div>
                     )}
