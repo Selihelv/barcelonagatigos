@@ -1,0 +1,2 @@
+ALTER TABLE public.colony_cats ADD COLUMN IF NOT EXISTS cer_enabled boolean NOT NULL DEFAULT false;
+UPDATE public.colony_cats SET cer_enabled = true WHERE capture_date IS NOT NULL OR sterilized_date IS NOT NULL OR release_date IS NOT NULL OR clinic IS NOT NULL;

@@ -80,7 +80,9 @@ function Cats() {
     )
     .filter((c) => !term || c.name.toLowerCase().includes(term) || (c.color_pattern ?? "").toLowerCase().includes(term));
   const living = all.filter((c) => c.status === "resident" || c.status === "treatment" || c.status === "missing");
-  const sterPct = living.length ? Math.round((living.filter((c) => c.sterilized).length / living.length) * 100) : 0;
+  const cer = living.filter((c) => c.cer_enabled);
+  const sterCount = cer.filter((c) => c.sterilized).length;
+  const sterPct = cer.length ? Math.round((sterCount / cer.length) * 100) : 0;
 
   return (
     <>
@@ -90,16 +92,16 @@ function Cats() {
       <SectionTitle right={<span className="font-display text-sm font-semibold text-muted-foreground">{living.length}</span>}>
         Gatos de {colony.name}
       </SectionTitle>
-      {living.length > 0 && (
+      {cer.length > 0 && (
         <div className="card-soft mb-3 p-3">
           <div className="flex items-center justify-between text-sm font-bold">
-            <span>Esterilización (CER)</span>
+            <span>Campaña CER · esterilización</span>
             <span className={sterPct >= 80 ? "text-mint" : "text-tomato"}>{sterPct}%</span>
           </div>
           <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-secondary">
             <div className="h-full rounded-full bg-mint" style={{ width: `${sterPct}%` }} />
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">{living.filter((c) => c.sterilized).length} de {living.length} gatos en la colonia esterilizados</p>
+          <p className="mt-1 text-xs text-muted-foreground">{sterCount} de {cer.length} gatos en campaña CER esterilizados</p>
         </div>
       )}
       <Input className="mb-3" placeholder="Buscar por nombre o color…" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -112,14 +114,6 @@ function Cats() {
           >
             {l}
           </button>
-        ))}
-      </div>
-      {isAdmin && (
-        <Button className="mb-3 w-full" onClick={() => setEditing("new")}>+ Añadir gato</Button>
-      )}
-      <div className="grid gap-3 sm:grid-cols-2">
-        {list.map((c) => (
-          <CatCard key={c.id} cat={c} isAdmin={isAdmin} onEdit={() => setEditing(c)} />
         ))}
       </div>
       {isAdmin && (
@@ -187,7 +181,10 @@ function CatDialog({ colonyId, cat, onClose }: { colonyId: string; cat: CatRow |
     release_date: cat?.release_date ?? "",
     death_date: cat?.death_date ?? "",
     death_cause: cat?.death_cause ?? "",
+    cer_enabled: cat?.cer_enabled ?? false,
   });
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const [tDraft, setTDraft] = useState<TDraft>({ description: "", start_date: todayIso, end_date: todayIso });
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const current = usePhoto(cat?.photo_url ?? null);
@@ -213,6 +210,8 @@ function CatDialog({ colonyId, cat, onClose }: { colonyId: string; cat: CatRow |
         if (error) throw error;
         photo_url = path;
       }
+      const cerOn = f.cer_enabled;
+      if (tDraft.description.trim() && tDraft.end_date < tDraft.start_date) throw new Error("La fecha de fin del tratamiento es anterior al inicio");
       const row = {
         colony_id: colonyId,
         name: f.name.trim().slice(0, 80),
@@ -222,17 +221,32 @@ function CatDialog({ colonyId, cat, onClose }: { colonyId: string; cat: CatRow |
         color_pattern: f.color_pattern.trim().slice(0, 100) || null,
         notes: f.notes.trim().slice(0, 1000) || null,
         photo_url,
-        capture_date: f.capture_date || null,
-        clinic: f.clinic.trim().slice(0, 120) || null,
-        sterilized_date: f.sterilized_date || null,
-        release_date: f.release_date || null,
+        cer_enabled: cerOn,
+        capture_date: cerOn ? f.capture_date || null : null,
+        clinic: cerOn ? f.clinic.trim().slice(0, 120) || null : null,
+        sterilized_date: cerOn ? f.sterilized_date || null : null,
+        release_date: cerOn ? f.release_date || null : null,
         death_date: f.status === "deceased" ? f.death_date || null : null,
         death_cause: f.status === "deceased" ? f.death_cause.trim().slice(0, 200) || null : null,
       };
-      const { error } = cat
-        ? await supabase.from("colony_cats").update(row).eq("id", cat.id)
-        : await supabase.from("colony_cats").insert(row);
-      if (error) throw error;
+      let catId = cat?.id;
+      if (cat) {
+        const { error } = await supabase.from("colony_cats").update(row).eq("id", cat.id);
+        if (error) throw error;
+      } else {
+        const { data, error } = await supabase.from("colony_cats").insert(row).select("id").single();
+        if (error) throw error;
+        catId = data.id;
+      }
+      if (tDraft.description.trim() && catId) {
+        const { error } = await supabase.from("cat_treatments").insert({
+          cat_id: catId, colony_id: colonyId, description: tDraft.description.trim().slice(0, 200),
+          start_date: tDraft.start_date, end_date: tDraft.end_date,
+        });
+        if (error) throw error;
+        qc.invalidateQueries({ queryKey: ["cat_treatments", catId] });
+        qc.invalidateQueries({ queryKey: ["treatments_today", colonyId] });
+      }
     },
     onSuccess: () => {
       toast.success(cat ? "Ficha actualizada" : "Gato añadido");
@@ -307,9 +321,12 @@ function CatDialog({ colonyId, cat, onClose }: { colonyId: string; cat: CatRow |
                 <Input value={f.death_cause} maxLength={200} onChange={(e) => setF({ ...f, death_cause: e.target.value })} /></label>
             </div>
           )}
-          <details className="rounded-xl bg-secondary p-3" open={!!(f.capture_date || f.sterilized_date || f.release_date || f.clinic)}>
-            <summary className="cursor-pointer text-sm font-bold">Campaña CER (opcional)</summary>
-            <div className="mt-2 grid grid-cols-2 gap-2">
+          <div className="rounded-xl bg-secondary p-3">
+            <label className="flex items-center justify-between">
+              <span className="text-sm font-bold">Incluir en campaña CER</span>
+              <Switch checked={f.cer_enabled} onCheckedChange={(v) => setF({ ...f, cer_enabled: v })} />
+            </label>
+            {f.cer_enabled && <div className="mt-2 grid grid-cols-2 gap-2">
               <label><span className="mb-1 block text-xs font-semibold">Captura</span>
                 <Input type="date" value={f.capture_date} onChange={(e) => setF({ ...f, capture_date: e.target.value })} /></label>
               <label><span className="mb-1 block text-xs font-semibold">Esterilización</span>
@@ -318,13 +335,13 @@ function CatDialog({ colonyId, cat, onClose }: { colonyId: string; cat: CatRow |
                 <Input type="date" value={f.release_date} onChange={(e) => setF({ ...f, release_date: e.target.value })} /></label>
               <label><span className="mb-1 block text-xs font-semibold">Clínica</span>
                 <Input value={f.clinic} maxLength={120} onChange={(e) => setF({ ...f, clinic: e.target.value })} /></label>
-            </div>
-          </details>
+            </div>}
+          </div>
           <label className="block">
             <span className="mb-1 block text-sm font-semibold">Notas</span>
             <Textarea rows={3} maxLength={1000} value={f.notes} placeholder="Carácter, cuidados…" onChange={(e) => setF({ ...f, notes: e.target.value })} />
           </label>
-          {cat && <Treatments cat={cat} />}
+          <Treatments cat={cat} draft={tDraft} setDraft={setTDraft} />
           <div className="flex gap-2">
             <Button className="flex-1" disabled={save.isPending} onClick={() => save.mutate()}>Guardar</Button>
             {cat && (
@@ -344,25 +361,27 @@ function CatDialog({ colonyId, cat, onClose }: { colonyId: string; cat: CatRow |
   );
 }
 
-function Treatments({ cat }: { cat: CatRow }) {
+type TDraft = { description: string; start_date: string; end_date: string };
+
+function Treatments({ cat, draft: f, setDraft: setF }: { cat: CatRow | null; draft: TDraft; setDraft: (d: TDraft) => void }) {
   const qc = useQueryClient();
-  const key = ["cat_treatments", cat.id];
-  const today = new Date().toISOString().slice(0, 10);
-  const [f, setF] = useState({ description: "", start_date: today, end_date: today });
+  const key = ["cat_treatments", cat?.id];
   const q = useQuery({
     queryKey: key,
+    enabled: !!cat,
     queryFn: async () => {
-      const { data, error } = await supabase.from("cat_treatments").select("*").eq("cat_id", cat.id).order("start_date", { ascending: false });
+      const { data, error } = await supabase.from("cat_treatments").select("*").eq("cat_id", cat!.id).order("start_date", { ascending: false });
       if (error) throw error;
       return data;
     },
   });
   const refresh = () => {
     qc.invalidateQueries({ queryKey: key });
-    qc.invalidateQueries({ queryKey: ["treatments_today", cat.colony_id] });
+    if (cat) qc.invalidateQueries({ queryKey: ["treatments_today", cat.colony_id] });
   };
   const add = useMutation({
     mutationFn: async () => {
+      if (!cat) throw new Error("Guarda primero la ficha");
       if (!f.description.trim()) throw new Error("Describe la pauta");
       if (f.end_date < f.start_date) throw new Error("La fecha de fin es anterior al inicio");
       const { error } = await supabase.from("cat_treatments").insert({
@@ -393,12 +412,16 @@ function Treatments({ cat }: { cat: CatRow }) {
       ))}
       <Input placeholder="Antibiótico en paté, 1 vez al día" maxLength={200} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
       <div className="grid grid-cols-2 gap-2">
-        <label><span className="mb-1 block text-xs font-semibold">Desde</span>
-          <Input type="date" value={f.start_date} onChange={(e) => setF({ ...f, start_date: e.target.value })} /></label>
-        <label><span className="mb-1 block text-xs font-semibold">Hasta</span>
-          <Input type="date" value={f.end_date} onChange={(e) => setF({ ...f, end_date: e.target.value })} /></label>
+        <div><span className="mb-1 block text-xs font-semibold">Desde</span>
+          <Input type="date" value={f.start_date} onChange={(e) => setF({ ...f, start_date: e.target.value, end_date: f.end_date < e.target.value ? e.target.value : f.end_date })} /></div>
+        <div><span className="mb-1 block text-xs font-semibold">Hasta</span>
+          <Input type="date" min={f.start_date} value={f.end_date} onChange={(e) => setF({ ...f, end_date: e.target.value })} /></div>
       </div>
-      <Button size="sm" variant="outline" disabled={add.isPending} onClick={() => add.mutate()}>+ Añadir tratamiento</Button>
+      {cat ? (
+        <Button size="sm" variant="outline" disabled={add.isPending} onClick={() => add.mutate()}>+ Añadir tratamiento</Button>
+      ) : (
+        <p className="text-xs text-muted-foreground">Se guardará al pulsar «Guardar».</p>
+      )}
     </div>
   );
 }
