@@ -78,6 +78,11 @@ export function IncidentCard({ incident, onClick }: { incident: Incident; onClic
           {name(incident.reported_by) && <>Reportó {name(incident.reported_by)} · </>}Respons. {!incident.assigned_to && incident.priority === "urgent" ? "Equipo de Coordinación" : name(incident.assigned_to)}
         </span>
       </div>
+      {incident.priority === "urgent" && incident.status !== "resolved" && (
+        <p className="mt-2 rounded-lg bg-tomato/10 px-2 py-1 text-sm font-semibold text-tomato">
+          🚨 Urgente · Asignada a {incident.assigned_to ? name(incident.assigned_to) || "Coordinación" : "Equipo de Coordinación"}
+        </p>
+      )}
     </button>
   );
 }

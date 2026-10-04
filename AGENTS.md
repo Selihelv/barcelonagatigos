@@ -19,5 +19,5 @@
 - Volunteers may exist as pending profiles without authentication; activation is an admin server operation that creates access and transfers future assignments while preserving historical references.
 
 - Offline support uses vite-plugin-pwa (generateSW, /sw.js) registered only via src/lib/pwa.ts guards, plus a persisted React Query cache; offline writes rely on paused mutations — keeps preview safe and avoids a custom sync layer.
-- Roles are admin, coordinator, volunteer; `is_manager()` (admin or coordinator) gates inventory, incident management and reading all profiles; coordinators reach /admin with only Incidencias + Historial tabs; urgent incidents notify all managers via trigger.
+- Roles are admin, coordinator, volunteer; `is_manager()` (admin or coordinator) gates inventory, incident management, reading all profiles/roles and editing colonies; coordinators see Volunteers read-only and Colonies (edit, no create) in /admin; admin/coordinator profiles are readable by everyone so incident assignees show.
 - Colony stock lives in `colony_inventory` (quantity + min threshold); managers edit items, today's on-shift volunteer may only change quantity (enforced by trigger). `colony_supplies` is deprecated.
