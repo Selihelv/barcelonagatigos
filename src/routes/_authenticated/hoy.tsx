@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { onlineManager, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Cat, Check, CircleAlert, MapPin, Sun } from "lucide-react";
+import { Cat, Check, ChevronDown, CircleAlert, MapPin, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Empty, SectionTitle, useShell } from "@/components/AppShell";
@@ -365,8 +365,8 @@ function Today() {
   );
 }
 
-function FoldSection({ title, badge, defaultOpen = false, children }: { title: string; badge?: React.ReactNode; defaultOpen?: boolean; children: React.ReactNode }) {
-  const [open, setOpen] = React.useState(defaultOpen);
+function FoldSection({ title, badge, defaultOpen = false, children }: { title: string; badge?: ReactNode; defaultOpen?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="card-soft mt-6 p-4">
       <button type="button" className="flex w-full items-center gap-3 text-left" onClick={() => setOpen((v) => !v)}>
