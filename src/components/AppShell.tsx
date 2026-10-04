@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { Link, useNavigate } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
-import { Check, ChevronDown, Clock, LogOut, Settings, Sun, UserRound, Users } from "lucide-react";
+import { Check, ChevronDown, Clock, LogOut, Settings, Sun, TriangleAlert, UserRound, Users } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useColonies, useMe, type Colony, type Profile } from "@/lib/queries";
@@ -78,6 +78,7 @@ const TABS = [
   { to: "/hoy", label: "Hoy", icon: Sun },
   { to: "/turnos", label: "Turnos", icon: Clock },
   { to: "/equipo", label: "Equipo", icon: Users },
+  { to: "/incidencias", label: "Incidencias", icon: TriangleAlert },
 ] as const;
 
 function greetingFor(name: string) {
