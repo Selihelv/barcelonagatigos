@@ -107,6 +107,9 @@ export type Database = {
           name: string
           notes: string | null
           quantity: number
+          restock_ordered: boolean
+          restock_ordered_at: string | null
+          restock_ordered_by: string | null
           unit: string
           updated_at: string
           updated_by: string | null
@@ -120,6 +123,9 @@ export type Database = {
           name: string
           notes?: string | null
           quantity?: number
+          restock_ordered?: boolean
+          restock_ordered_at?: string | null
+          restock_ordered_by?: string | null
           unit?: string
           updated_at?: string
           updated_by?: string | null
@@ -133,6 +139,9 @@ export type Database = {
           name?: string
           notes?: string | null
           quantity?: number
+          restock_ordered?: boolean
+          restock_ordered_at?: string | null
+          restock_ordered_by?: string | null
           unit?: string
           updated_at?: string
           updated_by?: string | null
@@ -143,6 +152,13 @@ export type Database = {
             columns: ["colony_id"]
             isOneToOne: false
             referencedRelation: "colonies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "colony_inventory_restock_ordered_by_fkey"
+            columns: ["restock_ordered_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {

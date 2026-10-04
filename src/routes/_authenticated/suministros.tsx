@@ -58,8 +58,23 @@ function Inventory() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const order = useMutation({
+    mutationFn: async ({ id, on }: { id: string; on: boolean }) => {
+      const { error } = await supabase.from("colony_inventory").update({
+        restock_ordered: on,
+        restock_ordered_by: on ? userId : null,
+        restock_ordered_at: on ? new Date().toISOString() : null,
+      }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: (_d, v) => toast.success(v.on ? "Marcado como pedido" : "Pedido desmarcado"),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["inventory", colony.id] }),
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const list = items.data ?? [];
   const low = list.filter(isLow);
+  const pendingLow = low.filter((i) => !i.restock_ordered);
 
   return (
     <div className="space-y-3">
@@ -70,9 +85,9 @@ function Inventory() {
           {low.length > 0 && <span className="ml-2 text-base text-tomato">· {low.length} bajo mínimos</span>}
         </p>
         {!canAdjust && <p className="mt-1 text-sm text-muted-foreground">Solo la persona de turno hoy puede cambiar las cantidades.</p>}
-        {low.length > 0 && (
+        {pendingLow.length > 0 && (
           <div className="mt-3">
-            <WhatsAppButton text={waMessages.lowStock(colony.name, low)}>📲 Avisar falta de suministros por WhatsApp</WhatsAppButton>
+            <WhatsAppButton text={waMessages.lowStock(colony.name, pendingLow)}>📲 Avisar falta de suministros por WhatsApp</WhatsAppButton>
           </div>
         )}
         {isManager && (
@@ -100,10 +115,29 @@ function Inventory() {
                 </button>
               )}
             </div>
-            {lowNow && (
-              <p className="mt-2 flex items-center gap-1 text-sm font-bold text-tomato">
-                <TriangleAlert className="size-4" /> Bajo mínimos — pedir reposición
-              </p>
+            {lowNow && !i.restock_ordered && (
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <p className="flex items-center gap-1 text-sm font-bold text-tomato">
+                  <TriangleAlert className="size-4" /> Bajo mínimos — pedir reposición
+                </p>
+                {isManager && (
+                  <Button size="sm" variant="outline" disabled={order.isPending} onClick={() => order.mutate({ id: i.id, on: true })}>
+                    📦 Marcar como pedido
+                  </Button>
+                )}
+              </div>
+            )}
+            {lowNow && i.restock_ordered && (
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-bold text-sky">
+                  📦 En camino{i.restock_ordered_by && name(i.restock_ordered_by) ? ` · pedido por ${name(i.restock_ordered_by)}` : ""}
+                </p>
+                {isManager && (
+                  <button className="text-xs font-semibold text-muted-foreground underline" onClick={() => order.mutate({ id: i.id, on: false })}>
+                    Deshacer
+                  </button>
+                )}
+              </div>
             )}
             <div className="mt-3 flex items-center justify-between gap-3">
               <Button size="icon" variant="outline" className="size-12 rounded-2xl" disabled={!canAdjust || q <= 0}
