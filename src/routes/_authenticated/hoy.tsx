@@ -283,7 +283,7 @@ function Today() {
         )}
       </section>
 
-      <HandoverNotes colonyId={colony.id} userId={userId} isAdmin={isAdmin} />
+      <HandoverNotes colonyId={colony.id} userId={userId} isAdmin={isManager} />
 
 
       <SectionTitle
@@ -353,7 +353,7 @@ function Today() {
       )}
 
       <ReportIncidentDialog open={reportOpen} onOpenChange={setReportOpen} colonyId={colony.id} userId={userId} />
-      <IncidentDetailDialog incident={detail} onClose={() => setDetail(null)} isAdmin={isAdmin} />
+      <IncidentDetailDialog incident={detail} onClose={() => setDetail(null)} isAdmin={isManager} />
     </>
   );
 }
