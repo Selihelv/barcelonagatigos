@@ -19,7 +19,7 @@ export function CatAlerts({ colonyId }: { colonyId: string }) {
     queryKey: ["active_treatments", colonyId, today],
     queryFn: async () => {
       const { data, error } = await supabase.from("cat_treatments").select("cat_id")
-        .eq("colony_id", colonyId).lte("start_date", today).gte("end_date", today);
+        .eq("colony_id", colonyId).lte("start_date", today).or(`end_date.is.null,end_date.gte.${today}`);
       if (error) throw error;
       return new Set(data.map((t) => t.cat_id));
     },

@@ -253,6 +253,13 @@
       "when": 1791137579333,
       "tag": "0035_task_skipped",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1791137850348,
+      "tag": "0036_treatment_skipped_open_end",
+      "breakpoints": true
     }
   ]
 }
