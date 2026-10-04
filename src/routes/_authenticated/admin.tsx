@@ -11,6 +11,7 @@ import { AppShell, Empty, SectionTitle, useShell } from "@/components/AppShell";
 import { IncidentCard, IncidentDetailDialog } from "@/components/incidents";
 import { ShiftCard } from "@/components/shifts";
 import { AdminHistory } from "@/components/AdminHistory";
+import { Reports } from "@/components/Reports";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -71,7 +72,7 @@ function Admin() {
       </div>
     );
   }
-  const tabs = isAdmin ? ["incidencias", "tareas", "historial", "voluntarios", "colonias"] : ["incidencias", "historial", "voluntarios", "colonias"];
+  const tabs = isAdmin ? ["incidencias", "tareas", "historial", "informes", "voluntarios", "colonias"] : ["incidencias", "historial", "informes", "voluntarios", "colonias"];
   return (
     <>
       <Link to="/hoy" className="card-soft mb-4 inline-flex items-center gap-2 px-3 py-2 text-sm font-semibold">
@@ -87,6 +88,7 @@ function Admin() {
         </TabsList>
         <TabsContent value="incidencias"><AdminIncidents /></TabsContent>
         <TabsContent value="historial"><AdminHistory /></TabsContent>
+        <TabsContent value="informes"><Reports /></TabsContent>
         {isAdmin && <TabsContent value="tareas"><AdminTasks /></TabsContent>}
         <TabsContent value="voluntarios"><AdminVolunteers /></TabsContent>
         <TabsContent value="colonias"><AdminColonies /></TabsContent>
