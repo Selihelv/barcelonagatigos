@@ -417,7 +417,7 @@ export function IncidentDetailDialog({
   );
 }
 
-async function compressImage(file: File, maxSide = 1600, quality = 0.8): Promise<Blob> {
+export async function compressImage(file: File, maxSide = 1600, quality = 0.8): Promise<Blob> {
   try {
     const bmp = await createImageBitmap(file);
     const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
