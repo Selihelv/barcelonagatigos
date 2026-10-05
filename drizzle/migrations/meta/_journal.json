@@ -302,6 +302,13 @@
       "when": 1791150301757,
       "tag": "0042_cat_notes_all_colonies",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1791229366347,
+      "tag": "0043_multi_weekday_indefinite_shifts",
+      "breakpoints": true
     }
   ]
 }

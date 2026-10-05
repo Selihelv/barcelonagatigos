@@ -934,16 +934,19 @@ export type Database = {
         Row: {
           colony_id: string
           shift_weekday: number | null
+          shift_weekdays: number[]
           user_id: string
         }
         Insert: {
           colony_id: string
           shift_weekday?: number | null
+          shift_weekdays?: number[]
           user_id: string
         }
         Update: {
           colony_id?: string
           shift_weekday?: number | null
+          shift_weekdays?: number[]
           user_id?: string
         }
         Relationships: [
@@ -996,6 +999,7 @@ export type Database = {
         Returns: string
       }
       cover_shift: { Args: { _shift_id: string }; Returns: undefined }
+      ensure_recurring_shifts: { Args: { _colony_id: string }; Returns: number }
       finish_visit: {
         Args: { _reopen?: boolean; _shift_id: string }
         Returns: undefined
