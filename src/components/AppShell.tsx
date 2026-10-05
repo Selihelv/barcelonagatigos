@@ -277,18 +277,28 @@ export function AppShell({
         )}
 
         <Dialog open={picker} onOpenChange={setPicker}>
-          <DialogContent className="bg-background">
-            <DialogHeader>
+          <DialogContent className="max-h-[85vh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-3xl border-0 bg-background p-5 sm:rounded-3xl">
+            <DialogHeader className="text-left">
               <DialogTitle className="font-display text-2xl">{t("Cambiar de colonia", "Change colony")}</DialogTitle>
+              <p className="text-sm text-muted-foreground">
+                {t("Elige la colonia con la que quieres trabajar.", "Choose the colony you want to work with.")}
+              </p>
             </DialogHeader>
             <ColonyList
               colonies={active}
               selected={current.id}
+              here={t("Estás aquí", "You're here")}
               onPick={(id) => {
                 setSelectedColony(id);
                 setPicker(false);
               }}
             />
+            <button
+              onClick={() => setPicker(false)}
+              className="w-full rounded-2xl py-3 font-semibold text-muted-foreground hover:bg-muted"
+            >
+              {t("Mantener la actual", "Keep current")}
+            </button>
           </DialogContent>
         </Dialog>
       </div>
