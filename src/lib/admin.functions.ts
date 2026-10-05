@@ -31,7 +31,7 @@ const createSchema = z.object({
     .array(
       z.object({
         colony_id: z.string().uuid(),
-        shift_weekday: z.number().int().min(0).max(6).nullable(),
+        shift_weekdays: z.array(z.number().int().min(0).max(6)).max(7).default([]),
       }),
     )
     .max(50),
@@ -54,10 +54,10 @@ export const createVolunteer = createServerFn({ method: "POST" })
       if (!mgr) throw new Error("No autorizado");
       if (data.role !== "volunteer") throw new Error("Solo un administrador puede crear coordinadores o administradores");
       // Coordinators never assign shifts.
-      data.colonies = data.colonies.map((c) => ({ ...c, shift_weekday: null }));
+      data.colonies = data.colonies.map((c) => ({ ...c, shift_weekdays: [] }));
     }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    if (data.role === "coordinator") data.colonies = data.colonies.map((c) => ({ ...c, shift_weekday: null }));
+    if (data.role === "coordinator") data.colonies = data.colonies.map((c) => ({ ...c, shift_weekdays: [] }));
     if (!data.email) {
       const id = crypto.randomUUID();
       const { error: profileError } = await supabaseAdmin.from("profiles").insert({
@@ -71,7 +71,7 @@ export const createVolunteer = createServerFn({ method: "POST" })
       if (roleError) throw new Error(roleError.message);
       if (data.colonies.length) {
         const { error: colonyError } = await supabaseAdmin.from("user_colonies").insert(
-          data.colonies.map((c) => ({ user_id: id, colony_id: c.colony_id, shift_weekday: c.shift_weekday })),
+          data.colonies.map((c) => ({ user_id: id, colony_id: c.colony_id, shift_weekdays: c.shift_weekdays })),
         );
         if (colonyError) throw new Error(colonyError.message);
       }
@@ -93,7 +93,7 @@ export const createVolunteer = createServerFn({ method: "POST" })
     }
     if (data.colonies.length) {
       await supabaseAdmin.from("user_colonies").insert(
-        data.colonies.map((c) => ({ user_id: id, colony_id: c.colony_id, shift_weekday: c.shift_weekday })),
+        data.colonies.map((c) => ({ user_id: id, colony_id: c.colony_id, shift_weekdays: c.shift_weekdays })),
       );
     }
     return { id, pending: false };
@@ -118,7 +118,7 @@ export const activateVolunteer = createServerFn({ method: "POST" })
       .single();
     if (pendingError || !pending?.pending_access) throw new Error("Este voluntario ya tiene acceso");
     const [{ data: memberships, error: membershipsError }, { data: roles, error: rolesError }] = await Promise.all([
-      supabaseAdmin.from("user_colonies").select("colony_id, shift_weekday").eq("user_id", data.userId),
+      supabaseAdmin.from("user_colonies").select("colony_id, shift_weekday, shift_weekdays").eq("user_id", data.userId),
       supabaseAdmin.from("user_roles").select("role").eq("user_id", data.userId),
     ]);
     if (membershipsError) throw new Error(membershipsError.message);
@@ -147,7 +147,7 @@ export const activateVolunteer = createServerFn({ method: "POST" })
     if (newRoleError) throw new Error(newRoleError.message);
     if (memberships?.length) {
       const { error: copyError } = await supabaseAdmin.from("user_colonies").upsert(
-        memberships.map((m) => ({ user_id: newId, colony_id: m.colony_id, shift_weekday: m.shift_weekday })),
+        memberships.map((m) => ({ user_id: newId, colony_id: m.colony_id, shift_weekday: m.shift_weekday, shift_weekdays: m.shift_weekdays })),
         { onConflict: "user_id,colony_id" },
       );
       if (copyError) throw new Error(copyError.message);
