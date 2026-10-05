@@ -277,7 +277,7 @@ export function AppShell({
         )}
 
         <Dialog open={picker} onOpenChange={setPicker}>
-          <DialogContent className="max-h-[85vh] w-[calc(100%-2rem)] max-w-md grid-cols-[minmax(0,1fr)] overflow-x-hidden overflow-y-auto rounded-3xl border-0 bg-background p-5 sm:rounded-3xl">
+          <DialogContent className="max-h-[85vh] w-[calc(100%-2rem)] max-w-md flex flex-col overflow-x-hidden overflow-y-auto rounded-3xl border-0 bg-background p-5 sm:rounded-3xl">
             <DialogHeader className="text-left">
               <DialogTitle className="font-display text-2xl">{t("Cambiar de colonia", "Change colony")}</DialogTitle>
               <p className="text-sm text-muted-foreground">
