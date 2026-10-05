@@ -45,31 +45,43 @@ function ColonyList({
   colonies,
   selected,
   onPick,
+  here = "",
 }: {
   colonies: Colony[];
   selected?: string | null;
   onPick: (id: string) => void;
+  here?: string;
 }) {
   return (
     <div className="space-y-3">
-      {colonies.map((c) => (
-        <button
-          key={c.id}
-          onClick={() => onPick(c.id)}
-          className="card-soft flex w-full items-center gap-4 p-4 text-left transition-transform active:translate-y-0.5"
-        >
-          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary/15 text-xl">
-            🐈
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-display text-lg font-semibold">{c.name}</span>
-            {c.description && (
-              <span className="block truncate text-sm text-muted-foreground">{c.description}</span>
+      {colonies.map((c) => {
+        const on = selected === c.id;
+        return (
+          <button
+            key={c.id}
+            onClick={() => onPick(c.id)}
+            className={`card-soft flex w-full items-center gap-4 p-4 text-left transition-transform active:translate-y-0.5 ${
+              on ? "bg-primary/10 ring-2 ring-primary" : "hover:bg-muted/60"
+            }`}
+          >
+            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary/15 text-xl">
+              🐈
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-display text-lg font-semibold">{c.name}</span>
+              {c.description && (
+                <span className="block truncate text-sm text-muted-foreground">{c.description}</span>
+              )}
+            </span>
+            {on && (
+              <span className="flex shrink-0 items-center gap-1 rounded-full bg-mint/20 px-2 py-1 text-xs font-bold text-foreground">
+                <Check className="size-4 text-mint" />
+                {here}
+              </span>
             )}
-          </span>
-          {selected === c.id && <Check className="size-5 text-mint" />}
-        </button>
-      ))}
+          </button>
+        );
+      })}
     </div>
   );
 }
