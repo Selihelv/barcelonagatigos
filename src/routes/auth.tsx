@@ -80,7 +80,7 @@ function AuthPage() {
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col">
       <header className="shadow-header rounded-b-[2rem] bg-primary px-6 pt-14 pb-10 text-primary-foreground">
-        <div className="mb-5 inline-block rounded-2xl bg-card px-4 py-2 shadow-sm"><img src={logo} alt="Barcelona Gat i Gos" className="h-16 w-auto" /></div>
+        <div className="mx-auto mb-6 w-fit rounded-3xl bg-card px-6 py-3 shadow-sm"><img src={logo} alt="Barcelona Gat i Gos" className="h-28 w-auto" /></div>
         <h1 className="text-[2.6rem] leading-none font-semibold">Colonias</h1>
         <p className="mt-2 font-semibold opacity-85">Cuidamos juntos de nuestros gatos.</p>
       </header>
