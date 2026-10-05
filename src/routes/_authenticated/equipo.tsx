@@ -86,7 +86,7 @@ function Team() {
             {p.bio && <p className="text-sm text-muted-foreground">{p.bio}</p>}
             <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
               <span className="flex items-center gap-1"><Clock className="size-4 text-primary" />
-                {p.shift_weekday != null ? `${tr("Turno", "Shift")}: ${LB.WEEKDAYS[p.shift_weekday]}` : tr("Sin día fijo", "No fixed day")}
+                {p.shift_weekdays.length ? `${tr("Turno", "Shift")}: ${p.shift_weekdays.map((d) => LB.WEEKDAYS[d]).join(", ")}` : tr("Sin día fijo", "No fixed day")}
               </span>
               {p.phone ? (
                 <a href={`tel:${p.phone}`} className="flex items-center gap-1 text-primary"><Phone className="size-4" />{p.phone}</a>
