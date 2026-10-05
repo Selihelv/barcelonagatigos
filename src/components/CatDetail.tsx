@@ -108,6 +108,7 @@ export function CatDetail({
           {isManager && (
             <Button variant="outline" className="w-full" onClick={onEdit}><Pencil className="size-4" /> {tr("Editar ficha", "Edit profile")}</Button>
           )}
+          <Button variant="secondary" className="w-full" onClick={onClose}>← {tr("Volver a la lista", "Back to the list")}</Button>
         </div>
       </DialogContent>
     </Dialog>

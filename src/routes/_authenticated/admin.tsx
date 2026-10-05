@@ -501,7 +501,7 @@ function AdminVolunteers() {
           role={roleOf(edit.id)}
           colonyDays={(memberships.data ?? [])
             .filter((m) => m.user_id === edit.id)
-            .map((m) => ({ colony_id: m.colony_id, weekday: m.shift_weekday == null ? "none" : String(m.shift_weekday) }))}
+            .map((m) => ({ colony_id: m.colony_id, weekdays: m.shift_weekdays ?? [] }))}
           onClose={() => setEdit(null)}
         />
       )}
@@ -510,29 +510,21 @@ function AdminVolunteers() {
   );
 }
 
-type ColonyDay = { colony_id: string; weekday: string };
+type ColonyDay = { colony_id: string; weekdays: number[] };
 
-/** Replace future scheduled shifts of a volunteer with weekly full-day shifts per colony (next 26 weeks). */
+/** Replace future scheduled shifts of a volunteer with recurring weekly shifts; the backend keeps them topped up a year ahead indefinitely. */
 async function scheduleWeekly(userId: string, assignments: ColonyDay[]) {
   const today = isoDate();
   for (const a of assignments) {
-    const { error: de } = await supabase.from("shifts").delete()
+    const { data: future, error: fe } = await supabase.from("shifts").select("id, date")
       .eq("volunteer_id", userId).eq("colony_id", a.colony_id).eq("status", "scheduled").gte("date", today);
-    if (de) throw de;
-    if (a.weekday === "none") continue;
-    const weekday = Number(a.weekday);
-    const start = new Date();
-    const offset = (weekday - ((start.getDay() + 6) % 7) + 7) % 7;
-    const first = addDays(start, offset);
-    const { data: existing } = await supabase.from("shifts").select("date")
-      .eq("colony_id", a.colony_id).neq("status", "cancelled").gte("date", today)
-      .or(`volunteer_id.eq.${userId},original_volunteer_id.eq.${userId}`);
-    const taken = new Set((existing ?? []).map((e) => e.date));
-    const rows = Array.from({ length: 26 }, (_, i) => ({
-      colony_id: a.colony_id, date: isoDate(addDays(first, i * 7)), volunteer_id: userId, original_volunteer_id: userId,
-    })).filter((r) => !taken.has(r.date));
-    if (!rows.length) continue;
-    const { error } = await supabase.from("shifts").insert(rows);
+    if (fe) throw fe;
+    const stale = (future ?? []).filter((f) => !a.weekdays.includes((new Date(f.date + "T12:00:00").getDay() + 6) % 7)).map((f) => f.id);
+    if (stale.length) {
+      const { error: de } = await supabase.from("shifts").delete().in("id", stale);
+      if (de) throw de;
+    }
+    const { error } = await supabase.rpc("ensure_recurring_shifts", { _colony_id: a.colony_id });
     if (error) throw error;
   }
 }
@@ -549,6 +541,24 @@ function WeekdaySelect({ value, onChange }: { value: string; onChange: (v: strin
   );
 }
 
+const SHORT_DAYS = ["L", "M", "X", "J", "V", "S", "D"];
+function WeekdayChips({ value, onChange }: { value: number[]; onChange: (v: number[]) => void }) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {SHORT_DAYS.map((d, i) => {
+        const on = value.includes(i);
+        return (
+          <button key={i} type="button" title={WEEKDAYS[i]} aria-pressed={on}
+            onClick={() => onChange(on ? value.filter((x) => x !== i) : [...value, i].sort())}
+            className={`grid size-9 place-items-center rounded-full text-sm font-bold transition-colors ${on ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}>
+            {d}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function ColonyDayPicker({ value, onChange }: { value: ColonyDay[]; onChange: (v: ColonyDay[]) => void }) {
   const colonies = useColonies();
   return (
@@ -561,15 +571,15 @@ function ColonyDayPicker({ value, onChange }: { value: ColonyDay[]; onChange: (v
               <Checkbox
                 checked={!!cur}
                 onCheckedChange={(v) =>
-                  onChange(v ? [...value, { colony_id: c.id, weekday: "none" }] : value.filter((x) => x.colony_id !== c.id))
+                  onChange(v ? [...value, { colony_id: c.id, weekdays: [] }] : value.filter((x) => x.colony_id !== c.id))
                 }
               />
               {c.name}
             </label>
             {cur && (
               <div className="mt-2 space-y-1 pl-7">
-                <Label className="text-xs text-muted-foreground">Día de turno en esta colonia</Label>
-                <WeekdaySelect value={cur.weekday} onChange={(w) => onChange(value.map((x) => (x.colony_id === c.id ? { ...x, weekday: w } : x)))} />
+                <Label className="text-xs text-muted-foreground">Días de turno en esta colonia (puedes marcar varios)</Label>
+                <WeekdayChips value={cur.weekdays} onChange={(w) => onChange(value.map((x) => (x.colony_id === c.id ? { ...x, weekdays: w } : x)))} />
               </div>
             )}
           </div>
@@ -588,7 +598,7 @@ function ColonyPicker({ value, onChange }: { value: ColonyDay[]; onChange: (v: C
           <Checkbox
             checked={value.some((v) => v.colony_id === c.id)}
             onCheckedChange={(v) =>
-              onChange(v ? [...value, { colony_id: c.id, weekday: "none" }] : value.filter((x) => x.colony_id !== c.id))
+              onChange(v ? [...value, { colony_id: c.id, weekdays: [] }] : value.filter((x) => x.colony_id !== c.id))
             }
           />
           {c.name}
@@ -624,14 +634,14 @@ function VolunteerDialog({ profile, role, colonyDays, onClose }: { profile: Prof
         name: name.trim(), phone: phone.trim() || null, bio: bio.trim() || null, active,
       }).eq("id", profile.id);
       if (error) throw error;
-      const before = new Map(colonyDays.map((c) => [c.colony_id, c.weekday]));
+      const before = new Map(colonyDays.map((c) => [c.colony_id, c.weekdays.join(",")]));
       const after = new Set(cols.map((c) => c.colony_id));
       const add = cols.filter((c) => !before.has(c.colony_id));
       const remove = colonyDays.filter((c) => !after.has(c.colony_id));
-      const changed = cols.filter((c) => before.has(c.colony_id) && before.get(c.colony_id) !== c.weekday);
+      const changed = cols.filter((c) => before.has(c.colony_id) && before.get(c.colony_id) !== c.weekdays.join(","));
       if (add.length) {
         const { error: e } = await supabase.from("user_colonies").insert(
-          add.map((c) => ({ user_id: profile.id, colony_id: c.colony_id, shift_weekday: !isAdmin || c.weekday === "none" ? null : Number(c.weekday) })),
+          add.map((c) => ({ user_id: profile.id, colony_id: c.colony_id, shift_weekdays: isAdmin ? c.weekdays : [] })),
         );
         if (e) throw e;
       }
@@ -640,7 +650,7 @@ function VolunteerDialog({ profile, role, colonyDays, onClose }: { profile: Prof
         if (e) throw e;
       }
       for (const c of isAdmin ? changed : []) {
-        const { error: e } = await supabase.from("user_colonies").update({ shift_weekday: c.weekday === "none" ? null : Number(c.weekday) })
+        const { error: e } = await supabase.from("user_colonies").update({ shift_weekdays: c.weekdays })
           .eq("user_id", profile.id).eq("colony_id", c.colony_id);
         if (e) throw e;
       }
@@ -723,11 +733,11 @@ function CreateVolunteerDialog({ onClose }: { onClose: () => void }) {
   const [phone, setPhone] = useState("");
   const m = useMutation({
     mutationFn: async () => {
-      const finalCols = isAdmin ? cols : cols.map((c) => ({ ...c, weekday: "none" }));
+      const finalCols = isAdmin ? cols : cols.map((c) => ({ ...c, weekdays: [] }));
       const result = await create({
         data: {
           name, email: email.trim(), password, phone: phone.trim(), role,
-          colonies: finalCols.map((c) => ({ colony_id: c.colony_id, shift_weekday: c.weekday === "none" ? null : Number(c.weekday) })),
+          colonies: finalCols.map((c) => ({ colony_id: c.colony_id, shift_weekdays: c.weekdays })),
         },
       });
       if (isAdmin) await scheduleWeekly(result.id, cols);

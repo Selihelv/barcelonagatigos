@@ -58,7 +58,7 @@ export function useProfileMap() {
   return (id: string | null | undefined) => (id ? (map.get(id)?.name ?? (q.data ? "" : "—")) : "Sin asignar");
 }
 
-export type Member = Profile & { shift_weekday: number | null };
+export type Member = Profile & { shift_weekdays: number[] };
 
 export function useColonyMembers(colonyId: string | undefined) {
   return useQuery({
@@ -66,11 +66,11 @@ export function useColonyMembers(colonyId: string | undefined) {
     enabled: !!colonyId,
     queryFn: async () => {
       const rows = unwrap(
-        await supabase.from("user_colonies").select("shift_weekday, profiles(*)").eq("colony_id", colonyId!),
-      ) as { shift_weekday: number | null; profiles: Profile | null }[];
+        await supabase.from("user_colonies").select("shift_weekdays, profiles(*)").eq("colony_id", colonyId!),
+      ) as { shift_weekdays: number[]; profiles: Profile | null }[];
       return rows
-        .filter((r): r is { shift_weekday: number | null; profiles: Profile } => !!r.profiles)
-        .map((r) => ({ ...r.profiles, shift_weekday: r.shift_weekday }))
+        .filter((r): r is { shift_weekdays: number[]; profiles: Profile } => !!r.profiles)
+        .map((r) => ({ ...r.profiles, shift_weekdays: r.shift_weekdays ?? [] }))
         .sort((a, b) => a.name.localeCompare(b.name));
     },
   });
@@ -91,12 +91,18 @@ export function useIncidents(colonyId: string | undefined) {
   });
 }
 
+const toppedUp = new Set<string>();
 export function useShiftsRange(colonyId: string | undefined, from: string, to: string) {
   return useQuery({
     queryKey: ["shifts", colonyId, from, to],
     enabled: !!colonyId,
-    queryFn: async () =>
-      unwrap(
+    queryFn: async () => {
+      if (!toppedUp.has(colonyId!)) {
+        toppedUp.add(colonyId!);
+        // Keep recurring weekly shifts topped up a year ahead so they never run out.
+        await supabase.rpc("ensure_recurring_shifts", { _colony_id: colonyId! });
+      }
+      return unwrap(
         await supabase
           .from("shifts")
           .select("*")
@@ -105,7 +111,8 @@ export function useShiftsRange(colonyId: string | undefined, from: string, to: s
           .lte("date", to)
           .order("date")
           .order("start_time"),
-      ) as Shift[],
+      ) as Shift[];
+    },
   });
 }
 

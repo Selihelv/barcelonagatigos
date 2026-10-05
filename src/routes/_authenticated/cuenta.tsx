@@ -127,7 +127,7 @@ function MyWeekdays({ userId }: { userId: string }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("user_colonies")
-        .select("colony_id, shift_weekday, colonies(name)")
+        .select("colony_id, shift_weekdays, colonies(name)")
         .eq("user_id", userId);
       if (error) throw error;
       return data;
@@ -141,7 +141,7 @@ function MyWeekdays({ userId }: { userId: string }) {
         <div key={r.colony_id} className="flex items-center justify-between gap-3">
           <span className="font-semibold">{r.colonies?.name ?? "Colonia"}</span>
           <span className="text-sm text-muted-foreground">
-            {r.shift_weekday == null ? tr("Sin día fijo", "No fixed day") : LB.WEEKDAYS[r.shift_weekday]}
+            {!r.shift_weekdays?.length ? tr("Sin día fijo", "No fixed day") : r.shift_weekdays.map((d) => LB.WEEKDAYS[d]).join(", ")}
           </span>
         </div>
       ))}

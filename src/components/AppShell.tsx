@@ -160,10 +160,18 @@ export function AppShell({
   }
   if (!current) {
     return (
-      <div className="mx-auto min-h-screen max-w-lg px-5 py-10">
-        <h1 className="mb-1 text-3xl font-semibold">{t("¿Con qué colonia vas hoy?", "Which colony are you visiting today?")}</h1>
-        <p className="mb-6 text-muted-foreground">{t("Podrás cambiarla cuando quieras.", "You can change it at any time.")}</p>
-        <ColonyList colonies={active} onPick={(id) => setSelectedColony(id)} />
+      <div className="mx-auto flex min-h-screen max-w-lg flex-col">
+        <header className="shadow-header rounded-b-[2rem] bg-primary px-5 pt-8 pb-10 text-primary-foreground">
+          <div className="mb-4 grid size-12 place-items-center rounded-2xl bg-primary-foreground/20 text-2xl">🐾</div>
+          <h1 className="text-[2rem] leading-tight font-semibold text-balance">{t("¿Con qué colonia vas hoy?", "Which colony are you visiting today?")}</h1>
+          <p className="mt-1 font-semibold opacity-85">{t("Podrás cambiarla cuando quieras.", "You can change it at any time.")}</p>
+        </header>
+        <main className="-mt-5 flex-1 px-5 pb-10">
+          <ColonyList colonies={active} onPick={(id) => setSelectedColony(id)} />
+          <button onClick={signOut} className="mt-8 w-full text-center text-sm font-semibold text-muted-foreground">
+            {t("Cerrar sesión", "Sign out")}
+          </button>
+        </main>
       </div>
     );
   }

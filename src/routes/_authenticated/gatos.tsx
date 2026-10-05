@@ -101,7 +101,7 @@ function Cats() {
 
   return (
     <>
-      <Link to="/hoy" className="mb-2 inline-flex items-center gap-1 text-sm font-semibold text-muted-foreground">
+      <Link to="/hoy" className="relative z-10 mt-6 mb-1 inline-flex items-center gap-1.5 rounded-full bg-card px-4 py-2 text-sm font-bold text-foreground shadow-sm ring-1 ring-border transition-transform active:translate-y-0.5">
         <ArrowLeft className="size-4" /> {tr("Volver a Hoy", "Back to Today")}
       </Link>
       <SectionTitle right={<span className="font-display text-sm font-semibold text-muted-foreground">{living.length}</span>}>
