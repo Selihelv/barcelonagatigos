@@ -529,6 +529,18 @@ async function scheduleWeekly(userId: string, assignments: ColonyDay[]) {
   }
 }
 
+function WeekdaySelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger className={field}><SelectValue /></SelectTrigger>
+      <SelectContent>
+        <SelectItem value="none">Sin día fijo</SelectItem>
+        {WEEKDAYS.map((d, i) => <SelectItem key={d} value={String(i)}>{d}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  );
+}
+
 const SHORT_DAYS = ["L", "M", "X", "J", "V", "S", "D"];
 function WeekdayChips({ value, onChange }: { value: number[]; onChange: (v: number[]) => void }) {
   return (

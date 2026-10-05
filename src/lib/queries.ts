@@ -58,7 +58,7 @@ export function useProfileMap() {
   return (id: string | null | undefined) => (id ? (map.get(id)?.name ?? (q.data ? "" : "—")) : "Sin asignar");
 }
 
-export type Member = Profile & { shift_weekday: number | null };
+export type Member = Profile & { shift_weekdays: number[] };
 
 export function useColonyMembers(colonyId: string | undefined) {
   return useQuery({
@@ -66,11 +66,11 @@ export function useColonyMembers(colonyId: string | undefined) {
     enabled: !!colonyId,
     queryFn: async () => {
       const rows = unwrap(
-        await supabase.from("user_colonies").select("shift_weekday, profiles(*)").eq("colony_id", colonyId!),
-      ) as { shift_weekday: number | null; profiles: Profile | null }[];
+        await supabase.from("user_colonies").select("shift_weekdays, profiles(*)").eq("colony_id", colonyId!),
+      ) as { shift_weekdays: number[]; profiles: Profile | null }[];
       return rows
-        .filter((r): r is { shift_weekday: number | null; profiles: Profile } => !!r.profiles)
-        .map((r) => ({ ...r.profiles, shift_weekday: r.shift_weekday }))
+        .filter((r): r is { shift_weekdays: number[]; profiles: Profile } => !!r.profiles)
+        .map((r) => ({ ...r.profiles, shift_weekdays: r.shift_weekdays ?? [] }))
         .sort((a, b) => a.name.localeCompare(b.name));
     },
   });
