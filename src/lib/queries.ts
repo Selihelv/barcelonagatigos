@@ -91,12 +91,18 @@ export function useIncidents(colonyId: string | undefined) {
   });
 }
 
+const toppedUp = new Set<string>();
 export function useShiftsRange(colonyId: string | undefined, from: string, to: string) {
   return useQuery({
     queryKey: ["shifts", colonyId, from, to],
     enabled: !!colonyId,
-    queryFn: async () =>
-      unwrap(
+    queryFn: async () => {
+      if (!toppedUp.has(colonyId!)) {
+        toppedUp.add(colonyId!);
+        // Keep recurring weekly shifts topped up a year ahead so they never run out.
+        await supabase.rpc("ensure_recurring_shifts", { _colony_id: colonyId! });
+      }
+      return unwrap(
         await supabase
           .from("shifts")
           .select("*")
@@ -105,7 +111,8 @@ export function useShiftsRange(colonyId: string | undefined, from: string, to: s
           .lte("date", to)
           .order("date")
           .order("start_time"),
-      ) as Shift[],
+      ) as Shift[];
+    },
   });
 }
 
