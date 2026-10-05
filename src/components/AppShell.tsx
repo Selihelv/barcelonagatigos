@@ -175,7 +175,7 @@ export function AppShell({
     return (
       <div className="mx-auto flex min-h-screen max-w-lg flex-col">
         <header className="shadow-header rounded-b-[2rem] bg-primary px-5 pt-8 pb-10 text-primary-foreground">
-          <div className="mb-5 inline-block rounded-2xl bg-card px-4 py-2 shadow-sm"><img src={logo} alt="Barcelona Gat i Gos" className="h-14 w-auto" /></div>
+          <div className="mx-auto mb-6 w-fit rounded-3xl bg-card px-6 py-3 shadow-sm"><img src={logo} alt="Barcelona Gat i Gos" className="h-28 w-auto" /></div>
           <h1 className="text-[2rem] leading-tight font-semibold text-balance">{t("¿Con qué colonia vas hoy?", "Which colony are you visiting today?")}</h1>
           <p className="mt-1 font-semibold opacity-85">{t("Podrás cambiarla cuando quieras.", "You can change it at any time.")}</p>
         </header>
