@@ -23,3 +23,4 @@
 - Colony stock lives in `colony_inventory` (quantity + min threshold); managers edit items, today's on-shift volunteer may only change quantity (enforced by trigger). `colony_supplies` is deprecated.
 - Interface language (es/en) uses inline useT()(es, en) from src/lib/i18n.ts with localStorage; Spanish is source text and SSR default — avoids a dictionary layer and hydration mismatch.
 - Fixed weekly shift days live in `user_colonies.shift_weekdays` (array; `shift_weekday` deprecated, synced by trigger, admin-only); `ensure_recurring_shifts` tops shifts up a year ahead whenever a colony's shifts are read, so fixed days never expire.
+- Volunteer-visible bottom tabs are configured per colony in `colonies.enabled_tabs`; AppShell filters tabs and redirects hidden paths for non-managers only — managers always see every tab to keep oversight.
