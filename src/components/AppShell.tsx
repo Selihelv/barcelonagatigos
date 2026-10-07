@@ -271,7 +271,7 @@ export function AppShell({
         <main className="-mt-4 flex-1 px-5 pb-32">{children}</main>
 
         {!hideTabs && (
-          <nav className="shadow-nav fixed inset-x-0 bottom-0 z-40 mx-auto flex max-w-lg items-end justify-between rounded-t-[1.75rem] bg-card px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ring-1 ring-border">
+          <nav className={`shadow-nav fixed inset-x-0 bottom-0 z-40 mx-auto flex max-w-lg items-end rounded-t-[1.75rem] bg-card px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ring-1 ring-border ${visibleTabs.length > 1 ? "justify-between" : "justify-center"}`}>
             {visibleTabs.map((tab) => (
               <Link
                 key={tab.to}

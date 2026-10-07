@@ -821,9 +821,10 @@ function ColonyDialog({ colony, onClose }: { colony: Partial<Colony>; onClose: (
   const [cats, setCats] = useState(colony.cat_count == null ? "" : String(colony.cat_count));
   const [wa, setWa] = useState(colony.whatsapp_group ?? "");
   const [welcome, setWelcome] = useState(colony.welcome_message ?? "");
+  const [tabs, setTabs] = useState<string[]>((colony as any).enabled_tabs ?? ["turnos"]);
   const save = useMutation({
     mutationFn: async () => {
-      const row = { name: name.trim(), description: description.trim() || null, active, address: address.trim() || null, cat_count: cats === "" ? null : Math.max(0, Math.floor(Number(cats)) || 0), whatsapp_group: wa.trim() || null, welcome_message: welcome.trim() || null };
+      const row = { name: name.trim(), description: description.trim() || null, active, address: address.trim() || null, cat_count: cats === "" ? null : Math.max(0, Math.floor(Number(cats)) || 0), whatsapp_group: wa.trim() || null, welcome_message: welcome.trim() || null, enabled_tabs: tabs };
       if (colony.id) {
         const { error } = await supabase.from("colonies").update(row).eq("id", colony.id);
         if (error) throw error;
@@ -848,6 +849,19 @@ function ColonyDialog({ colony, onClose }: { colony: Partial<Colony>; onClose: (
           <div className="space-y-1.5"><Label>Enlace del grupo de WhatsApp</Label><Input className={field} maxLength={300} placeholder="https://chat.whatsapp.com/..." value={wa} onChange={(e) => setWa(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>Número de gatos</Label><Input type="number" min={0} className={field} value={cats} onChange={(e) => setCats(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>Descripción</Label><Textarea className="bg-card" maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} /></div>
+          <div className="space-y-2 rounded-xl bg-card p-3">
+            <p className="font-semibold">Secciones visibles para voluntarios</p>
+            <p className="text-xs text-muted-foreground">Administración y coordinación siempre ven todas.</p>
+            {[["hoy", "Hoy"], ["turnos", "Turnos"], ["equipo", "Equipo"], ["incidencias", "Incidencias"]].map(([k, l]) => (
+              <label key={k} className="flex items-center justify-between py-1">
+                {l}
+                <Switch
+                  checked={tabs.includes(k!)}
+                  onCheckedChange={(on) => setTabs((p) => (on ? [...p, k!] : p.length > 1 ? p.filter((x) => x !== k) : p))}
+                />
+              </label>
+            ))}
+          </div>
           <label className="flex items-center justify-between rounded-xl bg-card p-3 font-semibold">
             Colonia activa <Switch checked={active} onCheckedChange={setActive} />
           </label>
