@@ -1,6 +1,6 @@
 import logo from "@/assets/logo.png";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { Check, ChevronDown, Clock, LogOut, Settings, Sun, TriangleAlert, UserRound, Users } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -132,6 +132,16 @@ export function AppShell({
     if (!current && active.length === 1) setSelectedColony(active[0]!.id);
   }, [colonies.data, current, active]);
 
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const managerView = !!me.data?.isManager;
+  const enabled: string[] = (current as any)?.enabled_tabs ?? ["hoy", "turnos", "equipo", "incidencias"];
+  const visibleTabs = managerView ? TABS : TABS.filter((tab) => enabled.includes(tab.to.slice(1)));
+  useEffect(() => {
+    if (!current || !me.data || managerView || visibleTabs.length === 0) return;
+    const hidden = TABS.some((tab) => pathname.startsWith(tab.to)) && !visibleTabs.some((tab) => pathname.startsWith(tab.to));
+    if (hidden) navigate({ to: visibleTabs[0]!.to, replace: true });
+  }, [pathname, current, me.data, managerView, visibleTabs, navigate]);
+
   const signOut = async () => {
     await supabase.auth.signOut();
     qc.clear();
@@ -262,7 +272,7 @@ export function AppShell({
 
         {!hideTabs && (
           <nav className="shadow-nav fixed inset-x-0 bottom-0 z-40 mx-auto flex max-w-lg items-end justify-between rounded-t-[1.75rem] bg-card px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ring-1 ring-border">
-            {TABS.map((tab) => (
+            {visibleTabs.map((tab) => (
               <Link
                 key={tab.to}
                 to={tab.to}
