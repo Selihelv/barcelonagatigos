@@ -1,0 +1,1 @@
+ALTER TABLE public.colonies ADD COLUMN enabled_tabs text[] NOT NULL DEFAULT ARRAY['turnos']::text[];

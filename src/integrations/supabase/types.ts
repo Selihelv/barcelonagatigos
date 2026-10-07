@@ -128,6 +128,7 @@ export type Database = {
           cat_count: number | null
           created_at: string
           description: string | null
+          enabled_tabs: string[]
           guide: string | null
           id: string
           name: string
@@ -140,6 +141,7 @@ export type Database = {
           cat_count?: number | null
           created_at?: string
           description?: string | null
+          enabled_tabs?: string[]
           guide?: string | null
           id?: string
           name: string
@@ -152,6 +154,7 @@ export type Database = {
           cat_count?: number | null
           created_at?: string
           description?: string | null
+          enabled_tabs?: string[]
           guide?: string | null
           id?: string
           name?: string
