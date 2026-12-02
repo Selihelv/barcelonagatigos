@@ -5,6 +5,32 @@ A web app for a cat welfare association in Barcelona. Volunteers use it to organ
 🌐 **Live app:** https://barcelonagatigos.lovable.app *(access restricted to the association's volunteers)*
  
 <!-- Add 2–3 screenshots here, e.g. the "Today" screen, the shift calendar and a cat record -->
+
+## 📱 Screenshots
+
+<table>
+  <tr>
+    <td align="center"><b>Login</b></td>
+    <td align="center"><b>Today</b></td>
+    <td align="center"><b>Today – Tasks</b></td>
+  </tr>
+  <tr>
+    <td><img width="230" alt="Login screen" src="https://github.com/user-attachments/assets/ddfa13b2-38bf-4e58-b40f-0a6fbc5157a1" /></td>
+    <td><img width="230" alt="Today view for the volunteer on shift" src="https://github.com/user-attachments/assets/c036ed26-0c46-460d-86d1-428ebf180afa" /></td>
+    <td><img width="230" alt="Daily tasks for the shift" src="https://github.com/user-attachments/assets/417f4ff8-1db4-4f4a-be3c-bcfb5b4e9ff9" /></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Cat profiles</b></td>
+    <td align="center"><b>Shifts</b></td>
+    <td align="center"><b>Incidents</b></td>
+  </tr>
+  <tr>
+    <td><img width="230" alt="Cat profiles of the colony" src="https://github.com/user-attachments/assets/cf512edb-8776-4a68-9305-285d6452ddee" /></td>
+    <td><img width="230" alt="Shift schedule and replacements" src="https://github.com/user-attachments/assets/ae904f8d-6ab6-4407-bc2d-8e9a0c61d86d" /></td>
+    <td><img width="230" alt="Incident reporting" src="https://github.com/user-attachments/assets/95d39c63-ac8a-4baf-84c8-ecdc048aebb8" /></td>
+  </tr>
+</table>
+
  
 ---
  
