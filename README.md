@@ -45,7 +45,6 @@ This project was built with **[Lovable](https://lovable.dev)** (AI-assisted deve
 ## 🔜 Roadmap
  
 - [ ] Translate the remaining screens to English
-- [ ] Replace the Supabase backend with my own **Java / Spring Boot REST API**
 - [ ] More automated tests and a CI pipeline with GitHub Actions
 ## 🚀 Running locally
  
