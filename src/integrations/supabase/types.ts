@@ -24,6 +24,7 @@ export type Database = {
           id: string
           photo_url: string | null
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           cat_id: string
@@ -77,6 +78,7 @@ export type Database = {
           id: string
           start_date: string
         }
+        ComputedFields: never
         Insert: {
           cat_id: string
           colony_id: string
@@ -135,6 +137,7 @@ export type Database = {
           welcome_message: string | null
           whatsapp_group: string | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           address?: string | null
@@ -173,6 +176,7 @@ export type Database = {
           resolved_at: string | null
           resolved_by: string | null
         }
+        ComputedFields: never
         Insert: {
           colony_id: string
           created_at?: string
@@ -236,6 +240,7 @@ export type Database = {
           sterilized: boolean
           sterilized_date: string | null
         }
+        ComputedFields: never
         Insert: {
           capture_date?: string | null
           cer_enabled?: boolean
@@ -303,6 +308,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           category?: string
           colony_id: string
@@ -368,6 +374,7 @@ export type Database = {
           expires_at: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           author_id?: string | null
           body: string
@@ -410,6 +417,7 @@ export type Database = {
           id: string
           photo_url: string
         }
+        ComputedFields: never
         Insert: {
           caption?: string | null
           colony_id: string
@@ -451,6 +459,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           colony_id: string
           item: string
@@ -493,6 +502,7 @@ export type Database = {
           skipped: boolean
           task_id: string
         }
+        ComputedFields: never
         Insert: {
           colony_id: string
           completed?: boolean
@@ -552,6 +562,7 @@ export type Database = {
           status: Database["public"]["Enums"]["incident_status"]
           title: string
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
           category?: Database["public"]["Enums"]["incident_category"]
@@ -615,6 +626,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           colony_id?: string | null
@@ -674,6 +686,7 @@ export type Database = {
           shift_weekday: number | null
           usual_shift: string | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           bio?: string | null
@@ -715,6 +728,7 @@ export type Database = {
           replacement_volunteer_id: string | null
           shift_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           changed_at?: string
@@ -781,6 +795,7 @@ export type Database = {
           status: Database["public"]["Enums"]["shift_status"]
           volunteer_id: string | null
         }
+        ComputedFields: never
         Insert: {
           arrived_at?: string | null
           colony_id: string
@@ -851,6 +866,7 @@ export type Database = {
           name: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           colony_id: string
@@ -891,6 +907,7 @@ export type Database = {
           skipped: boolean
           treatment_id: string
         }
+        ComputedFields: never
         Insert: {
           colony_id: string
           date?: string
@@ -940,6 +957,7 @@ export type Database = {
           shift_weekdays: number[]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           colony_id: string
           shift_weekday?: number | null
@@ -975,6 +993,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -1014,12 +1033,12 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_manager: { Args: never; Returns: boolean }
+      is_manager: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_member: { Args: { _colony_id: string }; Returns: boolean }
       is_on_shift_today: { Args: { _colony_id: string }; Returns: boolean }
       keep_my_shift: { Args: { _shift_id: string }; Returns: undefined }
       list_coordinators: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           id: string
           name: string
